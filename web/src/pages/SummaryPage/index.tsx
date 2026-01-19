@@ -1,16 +1,12 @@
 import NavBar from "@/components/NavBar";
-import {
-    type OffsetLimit,
-    type SummaryDisplay,
-    type SummaryFilters,
-} from "@/types/Summary";
+import type { EntityType, OffsetLimit, SummaryFilters } from "@/types/Summary";
 import { useState } from "react";
 import type { DateRange } from "react-day-picker";
 import { useSummaryQuery } from "@/hooks/useSummaryQuery";
 import SummaryBlock from "./SummaryBlock";
-import FilterControls from "./FilterControls";
+import FilterControls from "../../components/FilterControls";
 import { useAuth } from "@/hooks/useAuth";
-import { useNavigate } from "@tanstack/react-router";
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useSummaryMetadata } from "@/hooks/useSummaryMetadata";
 
 const initialRange: DateRange = {
@@ -24,10 +20,11 @@ const initialOffsetLimit: OffsetLimit = {
     limit: 10,
 };
 
-export const SummaryPage = ({ demo = false }) => {
-    const [displayType, setDisplayType] = useState<SummaryDisplay>("artists");
+export const SummaryPage = () => {
+    const [displayType, setDisplayType] = useState<EntityType>("artists");
     const navigate = useNavigate();
     const { token } = useAuth();
+    const { demo } = useSearch({ strict: false }) as { demo: boolean };
 
     if (!token && !demo) {
         navigate({ to: "/" });
