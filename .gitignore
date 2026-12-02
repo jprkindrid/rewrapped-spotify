@@ -2,3 +2,4 @@
 *.zip
 todo.md
 node_modules
+/out

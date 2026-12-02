@@ -86,6 +86,7 @@ func (cfg *ApiConfig) HandlerSummarySearch(w http.ResponseWriter, r *http.Reques
 		End:    end,
 		Limit:  limit,
 		Offset: offset,
+		Match:  search.NormalizeMatch(r.URL.Query().Get("match")),
 	})
 
 	utils.RespondWithJSON(w, http.StatusOK, SummarySearchResponse{

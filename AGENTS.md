@@ -31,12 +31,17 @@ single test or select the correct lint command.
 - `cd server && make clean` – removes the binary.
 - `docker-compose up --build` – brings up the backend + any linked services (used in local CI).
 
-### Frontend (React + Vite)
-- `cd web && bun install` – installs the dependencies defined in `package.json` (compatible with
+### Frontend (`web/`)
+- `cd web && bun install`, `bun run dev` (Vite on `localhost:5173`, proxying `/api` and `/auth` to
+  the backend on `:8080`), `bun run build` (type-check + production build), `bun run lint`.
+  Env vars are in `web/.env.example`. Design and structure notes are in `web/README.md`.
+
+### Legacy frontend (`web-legacy/`, old UI kept for reference)
+- `cd web-legacy && bun install` – installs the dependencies defined in `package.json` (compatible with
   npm/yarn/pnpm as well).
-- `cd web && npm run dev` – starts Vite in dev mode (`localhost:5173` proxying to the backend).
-- `cd web && npm run build` – runs `tsc -b` then `vite build` for production artifacts.
-- `cd web && npm run preview` – tests the production build locally.
+- `cd web-legacy && npm run dev` – starts Vite in dev mode (`localhost:5173` proxying to the backend).
+- `cd web-legacy && npm run build` – runs `tsc -b` then `vite build` for production artifacts.
+- `cd web-legacy && npm run preview` – tests the production build locally.
 
 ## Tests & Validation
 - `cd server && go test ./...` – full backend test suite (validation, summary analytics, helpers).
@@ -51,8 +56,8 @@ single test or select the correct lint command.
 - **Go:** Run `gofmt` and `go test ./...` (the tests will fail fast on formatting issues because the
   codebase is already formatted with Go's defaults). When adding new files, run `gofmt ./...` or an
   equivalent IDE action.
-- **TypeScript/JS:** `cd web && bun run lint` (Bun's built-in linter, `bun lint`; needs Bun >= 1.4.5).
-  Config lives in `web/bunfig.toml` under `[lint]`: ESLint + typescript-eslint recommended, React hooks,
+- **TypeScript/JS:** `cd web-legacy && bun run lint` (Bun's built-in linter, `bun lint`; needs Bun >= 1.4.5).
+  Config lives in `web-legacy/bunfig.toml` under `[lint]`: ESLint + typescript-eslint recommended, React hooks,
   Fast Refresh (`react/only-export-components`), and React Compiler checks. The `lint` script passes
   `--no-script` so `bun lint` doesn't recurse into itself. `prettier` + `prettier-plugin-tailwindcss`
   normalize formatting.
@@ -62,7 +67,7 @@ single test or select the correct lint command.
 ## Pulling, Exporting, & Secrets
 - `git pull --rebase` is a common workflow, but not required; follow repo policy as needed.
 - `.env` files in `server/` are private; do not commit secrets.
-- `.env.production` in `web/` is example-only but still treat it as sensitive material (do not push
+- `.env.production` in `web-legacy/` is example-only but still treat it as sensitive material (do not push
   real tokens). Use Fly/Cloudflare config for deployment secrets.
 
 ## Code Style Guidelines
@@ -123,7 +128,7 @@ single test or select the correct lint command.
 
 ## Useful References
 - Backend: `server/Makefile`, `server/cmd/main.go`, `server/internal/...` (handlers, auth, parser).
-- Frontend: `web/package.json`, `web/vite.config.ts`, `web/src/*` (components, hooks, utils).
+- Frontend: `web/package.json`, `web/vite.config.ts`, `web/src/*` (components, hooks, charts, pages). Old UI: `web-legacy/`.
 - CI/workflows: `.github/workflows/deploy.yml` to see how Docker and Fly deploys work.
 
 ## Next Steps for Agents

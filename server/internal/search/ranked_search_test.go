@@ -106,3 +106,40 @@ func TestSearchRankedRangeRankIsFilterScopedNotQueryScoped(t *testing.T) {
 		t.Fatalf("expected Beta global range rank 2, got %d", results[0].RangeRank)
 	}
 }
+
+func TestSearchRankedTrackMatchArtist(t *testing.T) {
+	now := time.Date(2024, 1, 15, 0, 0, 0, 0, time.UTC)
+	data := []parser.MinifiedSongData{
+		{Ts: now, ArtistName: "The Searchers", TrackName: "Blue Sky", MsPlayed: 1000, SpotifyTrackURI: "spotify:track:1"},
+		{Ts: now, ArtistName: "The Searchers", TrackName: "Needles", MsPlayed: 1000, SpotifyTrackURI: "spotify:track:2"},
+		{Ts: now, ArtistName: "The Searchers", TrackName: "Needles", MsPlayed: 1000, SpotifyTrackURI: "spotify:track:2"},
+		{Ts: now, ArtistName: "Searchlight Co", TrackName: "Glow", MsPlayed: 1000, SpotifyTrackURI: "spotify:track:3"},
+		{Ts: now, ArtistName: "Other Artist", TrackName: "Searchlight", MsPlayed: 1000, SpotifyTrackURI: "spotify:track:4"},
+	}
+
+	tests := []struct {
+		name  string
+		match string
+		want  []string
+	}{
+		// Prefix matches on the artist come first, then by play count.
+		{name: "artist", match: MatchArtist, want: []string{"Glow", "Needles", "Blue Sky"}},
+		// Unset and unknown values keep the old title-only behavior.
+		{name: "default", match: "", want: []string{"Searchlight"}},
+		{name: "unknown", match: "lyrics", want: []string{"Searchlight"}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			results := SearchRanked(data, RankedSearchOptions{Query: "search", Entity: EntityTrack, SortBy: "count", Match: tt.match})
+			if len(results) != len(tt.want) {
+				t.Fatalf("expected %d results, got %d", len(tt.want), len(results))
+			}
+			for i, w := range tt.want {
+				if results[i].TrackName != w {
+					t.Fatalf("result %d: expected %s, got %s", i, w, results[i].TrackName)
+				}
+			}
+		})
+	}
+}

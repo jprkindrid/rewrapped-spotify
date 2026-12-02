@@ -14,6 +14,13 @@ const (
 	EntityTrack  = "track"
 )
 
+// What a track search matches against. Artist searches always match the
+// artist name, so Match only matters for tracks.
+const (
+	MatchTitle  = "title"
+	MatchArtist = "artist"
+)
+
 const DefaultSearchLimit = 10
 
 type RankedSearchOptions struct {
@@ -24,6 +31,9 @@ type RankedSearchOptions struct {
 	End    time.Time
 	Limit  int
 	Offset int
+	// Match is MatchTitle (the default) or MatchArtist. With MatchArtist a
+	// track search returns the tracks whose artist name contains the query.
+	Match string
 }
 
 type RankedSearchEntry struct {
@@ -52,6 +62,13 @@ type rankedStats struct {
 	rangeTotalMs int
 }
 
+func NormalizeMatch(raw string) string {
+	if strings.ToLower(strings.TrimSpace(raw)) == MatchArtist {
+		return MatchArtist
+	}
+	return MatchTitle
+}
+
 func NormalizeEntity(raw string) string {
 	switch strings.ToLower(strings.TrimSpace(raw)) {
 	case "track", "tracks":
@@ -76,6 +93,7 @@ func SearchRanked(data []parser.MinifiedSongData, opts RankedSearchOptions) []Ra
 		limit = constants.MaxLimit
 	}
 	offset := max(opts.Offset, 0)
+	match := NormalizeMatch(opts.Match)
 
 	useRange := !opts.Start.IsZero() && !opts.End.IsZero()
 	if useRange && opts.Start.After(opts.End) {
@@ -159,19 +177,14 @@ func SearchRanked(data []parser.MinifiedSongData, opts RankedSearchOptions) []Ra
 
 	matchedEntries := make([]RankedSearchEntry, 0, len(entries))
 	for _, entry := range entries {
-		matchField := entry.Name
-		if entry.Entity == EntityTrack && entry.TrackName != "" {
-			matchField = entry.TrackName
-		}
-
-		if strings.Contains(strings.ToLower(matchField), query) {
+		if strings.Contains(strings.ToLower(matchField(entry, match)), query) {
 			matchedEntries = append(matchedEntries, entry)
 		}
 	}
 
 	sort.Slice(matchedEntries, func(i, j int) bool {
-		iPrefix := prefixMatch(matchedEntries[i], query)
-		jPrefix := prefixMatch(matchedEntries[j], query)
+		iPrefix := strings.HasPrefix(strings.ToLower(matchField(matchedEntries[i], match)), query)
+		jPrefix := strings.HasPrefix(strings.ToLower(matchField(matchedEntries[j], match)), query)
 		if iPrefix != jPrefix {
 			return iPrefix
 		}
@@ -230,9 +243,16 @@ func metricForSort(entry RankedSearchEntry, sortBy string, useRange bool) int {
 	return entry.Count
 }
 
-func prefixMatch(entry RankedSearchEntry, queryLower string) bool {
-	if entry.Entity == EntityTrack {
-		return strings.HasPrefix(strings.ToLower(entry.TrackName), queryLower)
+// matchField is the text a query is matched (and prefix-ranked) against.
+func matchField(entry RankedSearchEntry, match string) string {
+	if entry.Entity != EntityTrack {
+		return entry.Name
 	}
-	return strings.HasPrefix(strings.ToLower(entry.Name), queryLower)
+	if match == MatchArtist {
+		return entry.ArtistName
+	}
+	if entry.TrackName != "" {
+		return entry.TrackName
+	}
+	return entry.Name
 }

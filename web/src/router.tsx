@@ -1,0 +1,146 @@
+import {
+    Outlet,
+    createRootRoute,
+    createRoute,
+    createRouter,
+    lazyRouteComponent,
+    redirect,
+} from "@tanstack/react-router";
+
+import { NotFound } from "@/pages/NotFound";
+import { Landing } from "@/pages/Landing";
+import { validateScope } from "@/lib/scope";
+import { isSignedIn, readStoredSession } from "@/lib/session";
+
+/* Route tree (code-based, no generator):
+     /               landing + sign in
+     /auth/verify    emailed links land here (?token=)
+     /upload         add or replace your history
+     /account        profile, password, save guest data, delete
+     /you            everything about your listening, scoped by ?from&to&by
+       /             overview
+       /top          ranked artists & tracks
+       /trends       rank changes, time, variety
+       /habits       when you listen, streaks
+       /discovery    when you found each artist
+   Pages other than the landing are code-split (loaded on first visit). */
+
+const rootRoute = createRootRoute({
+    component: () => <Outlet />,
+    notFoundComponent: NotFound,
+});
+
+const landingRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/",
+    component: Landing,
+});
+
+const verifyRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/auth/verify",
+    validateSearch: (s: Record<string, unknown>): { token?: string } => ({
+        token: typeof s.token === "string" ? s.token : undefined,
+    }),
+    component: lazyRouteComponent(() => import("@/pages/Verify"), "VerifyPage"),
+});
+
+const uploadRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/upload",
+    component: lazyRouteComponent(() => import("@/pages/Upload"), "UploadPage"),
+});
+
+const accountRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/account",
+    beforeLoad: () => {
+        if (readStoredSession().status !== "user") throw redirect({ to: "/" });
+    },
+    component: lazyRouteComponent(
+        () => import("@/pages/Account"),
+        "AccountPage"
+    ),
+});
+
+const youRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/you",
+    validateSearch: validateScope,
+    beforeLoad: () => {
+        if (!isSignedIn()) throw redirect({ to: "/" });
+    },
+    component: lazyRouteComponent(
+        () => import("@/components/YouLayout"),
+        "YouLayout"
+    ),
+});
+
+// Each child is written out in full (not via a helper taking `path: string`)
+// so TypeScript keeps the literal paths and can type-check <Link to>.
+const overviewRoute = createRoute({
+    getParentRoute: () => youRoute,
+    path: "/",
+    component: lazyRouteComponent(
+        () => import("@/pages/Overview"),
+        "OverviewPage"
+    ),
+});
+const topRoute = createRoute({
+    getParentRoute: () => youRoute,
+    path: "/top",
+    // Adds ?tab=tracks on top of the shared scope params.
+    validateSearch: (
+        s: Record<string, unknown>
+    ): { tab?: "artists" | "tracks" } => ({
+        tab: s.tab === "tracks" ? "tracks" : undefined,
+    }),
+    component: lazyRouteComponent(() => import("@/pages/Top"), "TopPage"),
+});
+const trendsRoute = createRoute({
+    getParentRoute: () => youRoute,
+    path: "/trends",
+    component: lazyRouteComponent(() => import("@/pages/Trends"), "TrendsPage"),
+});
+
+const habitsRoute = createRoute({
+    getParentRoute: () => youRoute,
+    path: "/habits",
+    component: lazyRouteComponent(() => import("@/pages/Habits"), "HabitsPage"),
+});
+
+const discoveryRoute = createRoute({
+    getParentRoute: () => youRoute,
+    path: "/discovery",
+    component: lazyRouteComponent(
+        () => import("@/pages/Discovery"),
+        "DiscoveryPage"
+    ),
+});
+
+const routeTree = rootRoute.addChildren([
+    landingRoute,
+    verifyRoute,
+    uploadRoute,
+    accountRoute,
+    youRoute.addChildren([
+        overviewRoute,
+        topRoute,
+        trendsRoute,
+        habitsRoute,
+        discoveryRoute,
+    ]),
+]);
+
+export const router = createRouter({
+    routeTree,
+    defaultPreload: "intent", // start loading a page's code on link hover
+    scrollRestoration: true,
+});
+
+// Teaches TypeScript our routes, so <Link to="..."> is type-checked.
+declare module "@tanstack/react-router" {
+    interface Register {
+        router: typeof router;
+    }
+}

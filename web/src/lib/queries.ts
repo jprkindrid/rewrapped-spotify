@@ -1,0 +1,202 @@
+import {
+    keepPreviousData,
+    useInfiniteQuery,
+    useQuery,
+} from "@tanstack/react-query";
+
+import { dataApi, type Range } from "./api";
+import { fullRange, useScope } from "./scope";
+import { useCaller } from "./session";
+import type { Entity, Interval, ScoredEntry, SortBy } from "./types";
+
+/* How this file is organised: each hook builds a stable query key from
+   everything that changes the answer (who's asking, the range, the options),
+   so TanStack Query can cache, dedupe and refetch correctly. The listening
+   history never changes between uploads, so results stay fresh for a while. */
+
+const STALE = 10 * 60 * 1000;
+
+function useApi() {
+    const caller = useCaller();
+    return { api: dataApi(caller), who: caller.kind };
+}
+
+/** Headline numbers + the top few of each. */
+export function useSummary(limit = 5) {
+    const { api, who } = useApi();
+    const { range, sortBy } = useScope();
+    return useQuery({
+        queryKey: [who, "summary", range, sortBy, limit],
+        queryFn: () => api.summary(range, { sortBy, limit }),
+        staleTime: STALE,
+        placeholderData: keepPreviousData,
+    });
+}
+
+/** Paged top list for one entity; fetchNextPage() loads the next page. */
+export function useTopList(entity: Entity, pageSize = 25) {
+    const { api, who } = useApi();
+    const { range, sortBy } = useScope();
+    return useInfiniteQuery({
+        queryKey: [who, "top", entity, range, sortBy, pageSize],
+        initialPageParam: 0,
+        queryFn: async ({ pageParam }) => {
+            const res = await api.summary(range, {
+                sortBy,
+                limit: pageSize,
+                offsetArtists: entity === "artists" ? pageParam : 0,
+                offsetTracks: entity === "tracks" ? pageParam : 0,
+            });
+            const items =
+                (entity === "artists" ? res.top_artists : res.top_tracks) ?? [];
+            const total =
+                entity === "artists"
+                    ? res.total_artists_count
+                    : res.total_tracks_count;
+            return { items, offset: pageParam, total };
+        },
+        getNextPageParam: (last) => {
+            const next = last.offset + pageSize;
+            return next < last.total ? next : undefined;
+        },
+        staleTime: STALE,
+    });
+}
+
+/** Artwork + Spotify links for a batch of entries, in the same order. */
+export function useArtwork(entity: Entity, entries: ScoredEntry[]) {
+    const { api, who } = useApi();
+    const uris = entries.map((e) => e.URI + "|" + e.Name);
+    return useQuery({
+        queryKey: [who, "art", entity, uris],
+        queryFn: () => api.images(entity, entries),
+        enabled: entries.length > 0,
+        staleTime: Infinity,
+        retry: 1,
+        select: (meta) => meta ?? [],
+    });
+}
+
+/** Years with any listening, all-time: drives the year chips. */
+export function useDataSpan() {
+    const { api, who } = useApi();
+    return useQuery({
+        queryKey: [who, "span"],
+        queryFn: () => api.listeningTime({}, "yearly"),
+        staleTime: Infinity,
+        select: (r) => {
+            const years = (r.listeningTime ?? []).map((e) => ({
+                year: Number(e.period),
+                totalMs: e.totalMs,
+            }));
+            return {
+                years,
+                first: years[0]?.year,
+                last: years[years.length - 1]?.year,
+            };
+        },
+    });
+}
+
+export function useListeningTime(interval: Interval, rangeOverride?: Range) {
+    const { api, who } = useApi();
+    const { range: scoped } = useScope();
+    const range = rangeOverride ?? scoped;
+    return useQuery({
+        queryKey: [who, "time", range, interval],
+        queryFn: () => api.listeningTime(range, interval),
+        staleTime: STALE,
+        placeholderData: keepPreviousData,
+        select: (r) => r.listeningTime ?? [],
+    });
+}
+
+export function useDiversity(interval: Interval) {
+    const { api, who } = useApi();
+    const { range } = useScope();
+    return useQuery({
+        queryKey: [who, "diversity", range, interval],
+        queryFn: () => api.diversity(range, interval),
+        staleTime: STALE,
+        placeholderData: keepPreviousData,
+        select: (r) => r.diversity ?? [],
+    });
+}
+
+export function useBump(interval: "monthly" | "yearly") {
+    const { api, who } = useApi();
+    const { range, sortBy } = useScope();
+    return useQuery({
+        queryKey: [who, "bump", range, interval, sortBy],
+        queryFn: () => api.bump(range, interval, sortBy),
+        staleTime: STALE,
+        placeholderData: keepPreviousData,
+    });
+}
+
+export function useClock() {
+    const { api, who } = useApi();
+    const { range } = useScope();
+    return useQuery({
+        queryKey: [who, "clock", range],
+        queryFn: () => api.clock(range),
+        staleTime: STALE,
+        placeholderData: keepPreviousData,
+        select: (r) => r.clock ?? [],
+    });
+}
+
+export function useStreaks() {
+    const { api, who } = useApi();
+    const { range } = useScope();
+    return useQuery({
+        queryKey: [who, "streaks", range],
+        queryFn: () => api.streaks(range),
+        staleTime: STALE,
+        placeholderData: keepPreviousData,
+    });
+}
+
+export function useDiscovery() {
+    const { api, who } = useApi();
+    const { range, sortBy } = useScope();
+    return useQuery({
+        queryKey: [who, "discovery", range, sortBy],
+        queryFn: () => api.discovery(range, sortBy),
+        staleTime: STALE,
+        placeholderData: keepPreviousData,
+        select: (r) => r.artists ?? [],
+    });
+}
+
+export function useArtistLookup(query: string, sortBy: SortBy) {
+    const { api, who } = useApi();
+    return useQuery({
+        queryKey: [who, "artist-lookup", query, sortBy],
+        queryFn: () => api.discoverySearch(query, sortBy),
+        enabled: query.length >= 2,
+        staleTime: STALE,
+        placeholderData: keepPreviousData,
+        select: (r) => r.artists ?? [],
+    });
+}
+
+/** Ranked search inside the current scope (rank shown is the scope rank). */
+export function useRankedSearch(
+    query: string,
+    entity: Entity,
+    match: "title" | "artist" = "title"
+) {
+    const { api, who } = useApi();
+    const { scope, sortBy } = useScope();
+    const range = fullRange(scope);
+    return useQuery({
+        queryKey: [who, "search", entity, match, query, range, sortBy],
+        queryFn: () =>
+            api.search(range, { query, entity, sortBy, limit: 25, match }),
+        enabled: query.length >= 2,
+        staleTime: STALE,
+        placeholderData: keepPreviousData,
+        select: (r) => r.results ?? [],
+    });
+}

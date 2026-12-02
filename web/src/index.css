@@ -1,131 +1,173 @@
 @import "tailwindcss";
-@import "tw-animate-css";
 
-@custom-variant dark (&:is(.dark *));
+/* Dark mode is driven by <html data-theme="dark">, set before paint in
+   index.html and toggled by src/lib/theme.ts. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
-@theme {
-    --color-spotify-green: oklch(0.77 0.212 148.7);
-    --color-spotify-black: oklch(0.182 0 0);
+/* ---------------------------------------------------------------------------
+   Tokens. Components only ever use these roles (bg-page, text-ink-2, ...),
+   never raw colors, so light/dark is defined once, here.
+   ------------------------------------------------------------------------- */
+:root {
+    color-scheme: light;
+    --page: #f6f5f1;
+    --surface: #ffffff;
+    --raised: #efeee9;
+    --ink: #141614;
+    --ink-2: #5b615b;
+    --ink-3: #8a908a;
+    --line: #e3e3dd;
+    --axis: #c4c6c0;
+    --accent: #1db954;
+    --accent-ink: #0a7431; /* accent as text: 5.6:1 on --surface */
+    --on-accent: #06200f;
+    --danger: #c42f30;
+
+    /* Categorical series, validated (dataviz validate_palette.js, all-pairs,
+       3 slots) against --surface in each mode. */
+    --s1: #257de0;
+    --s2: #f47230;
+    --s3: #00b894;
+    --s-muted: #d4d6d0;
+
+    /* Ten distinct series for the top-10 chart (10 ranks per period).
+       Validated adjacent-pairs, light surface. */
+    --c1: #257de0;
+    --c2: #f47230;
+    --c3: #00b894;
+    --c4: #f2a600;
+    --c5: #ee7fac;
+    --c6: #008a17;
+    --c7: #6a4ce2;
+    --c8: #ec4647;
+    --c9: #0aa2c0;
+    --c10: #a0662b;
 }
 
-@variant dark (&:is(.dark *));
+[data-theme="dark"] {
+    color-scheme: dark;
+    --page: #0e100e;
+    --surface: #161816;
+    --raised: #1f221f;
+    --ink: #eef0ec;
+    --ink-2: #9ca39c;
+    --ink-3: #6c736c;
+    --line: #2a2e2a;
+    --axis: #434843;
+    --accent: #1ed760;
+    --accent-ink: #4fe387;
+    --on-accent: #04170a;
+    --danger: #f06264;
+
+    --s1: #338ced;
+    --s2: #e76624;
+    --s3: #00a888;
+    --s-muted: #353a35;
+
+    --c1: #338ced;
+    --c2: #e76624;
+    --c3: #00a888;
+    --c4: #d28e05;
+    --c5: #e24d8b;
+    --c6: #0aac23;
+    --c7: #9887ef;
+    --c8: #eb6263;
+    --c9: #13a3be;
+    --c10: #b9783a;
+}
 
 @theme inline {
-    --radius-sm: calc(var(--radius) - 4px);
-    --radius-md: calc(var(--radius) - 2px);
-    --radius-lg: var(--radius);
-    --radius-xl: calc(var(--radius) + 4px);
-    --color-background: var(--background);
-    --color-foreground: var(--foreground);
-    --color-card: var(--card);
-    --color-card-foreground: var(--card-foreground);
-    --color-popover: var(--popover);
-    --color-popover-foreground: var(--popover-foreground);
-    --color-primary: var(--primary);
-    --color-primary-foreground: var(--primary-foreground);
-    --color-secondary: var(--secondary);
-    --color-secondary-foreground: var(--secondary-foreground);
-    --color-muted: var(--muted);
-    --color-muted-foreground: var(--muted-foreground);
+    --color-page: var(--page);
+    --color-surface: var(--surface);
+    --color-raised: var(--raised);
+    --color-ink: var(--ink);
+    --color-ink-2: var(--ink-2);
+    --color-ink-3: var(--ink-3);
+    --color-line: var(--line);
+    --color-axis: var(--axis);
     --color-accent: var(--accent);
-    --color-accent-foreground: var(--accent-foreground);
-    --color-destructive: var(--destructive);
-    --color-border: var(--border);
-    --color-input: var(--input);
-    --color-ring: var(--ring);
-    --color-chart-1: var(--chart-1);
-    --color-chart-2: var(--chart-2);
-    --color-chart-3: var(--chart-3);
-    --color-chart-4: var(--chart-4);
-    --color-chart-5: var(--chart-5);
-    --color-sidebar: var(--sidebar);
-    --color-sidebar-foreground: var(--sidebar-foreground);
-    --color-sidebar-primary: var(--sidebar-primary);
-    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-    --color-sidebar-accent: var(--sidebar-accent);
-    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-    --color-sidebar-border: var(--sidebar-border);
-    --color-sidebar-ring: var(--sidebar-ring);
+    --color-accent-ink: var(--accent-ink);
+    --color-on-accent: var(--on-accent);
+    --color-danger: var(--danger);
+
+    --font-sans:
+        system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue",
+        sans-serif;
+
+    --animate-rise: rise 500ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    --animate-fade: fade 300ms ease-out both;
 }
 
-:root {
-    --radius: 0.625rem;
-    --background: oklch(0.985 0.002 155);
-    --foreground: oklch(0.145 0.005 155);
-    --card: oklch(0.995 0.001 155);
-    --card-foreground: oklch(0.145 0.005 155);
-    --popover: oklch(0.995 0.001 155);
-    --popover-foreground: oklch(0.145 0.005 155);
-    --primary: oklch(0.205 0.01 155);
-    --primary-foreground: oklch(0.985 0.002 155);
-    --secondary: oklch(0.965 0.004 155);
-    --secondary-foreground: oklch(0.205 0.01 155);
-    --muted: oklch(0.955 0.004 155);
-    --muted-foreground: oklch(0.46 0.015 155);
-    --accent: oklch(0.955 0.004 155);
-    --accent-foreground: oklch(0.205 0.01 155);
-    --destructive: oklch(0.577 0.245 27.325);
-    --border: oklch(0.91 0.005 155);
-    --input: oklch(0.91 0.005 155);
-    --ring: oklch(0.709 0.01 155);
-    --chart-1: oklch(0.646 0.222 41.116);
-    --chart-2: oklch(0.6 0.118 184.704);
-    --chart-3: oklch(0.398 0.07 227.392);
-    --chart-4: oklch(0.828 0.189 84.429);
-    --chart-5: oklch(0.769 0.188 70.08);
-    --sidebar: oklch(0.98 0.002 155);
-    --sidebar-foreground: oklch(0.145 0.005 155);
-    --sidebar-primary: oklch(0.205 0.01 155);
-    --sidebar-primary-foreground: oklch(0.985 0.002 155);
-    --sidebar-accent: oklch(0.955 0.004 155);
-    --sidebar-accent-foreground: oklch(0.205 0.01 155);
-    --sidebar-border: oklch(0.91 0.005 155);
-    --sidebar-ring: oklch(0.709 0.01 155);
+@keyframes rise {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
 }
-
-.dark {
-    --background: oklch(0.13 0.005 155);
-    --foreground: oklch(0.94 0.005 155);
-    --card: oklch(0.17 0.008 155);
-    --card-foreground: oklch(0.94 0.005 155);
-    --popover: oklch(0.17 0.008 155);
-    --popover-foreground: oklch(0.94 0.005 155);
-    --primary: oklch(0.91 0.005 155);
-    --primary-foreground: oklch(0.17 0.008 155);
-    --secondary: oklch(0.22 0.01 155);
-    --secondary-foreground: oklch(0.94 0.005 155);
-    --muted: oklch(0.22 0.01 155);
-    --muted-foreground: oklch(0.65 0.01 155);
-    --accent: oklch(0.22 0.01 155);
-    --accent-foreground: oklch(0.94 0.005 155);
-    --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 8%);
-    --input: oklch(1 0 0 / 12%);
-    --ring: oklch(0.55 0.01 155);
-    --chart-1: oklch(0.488 0.243 264.376);
-    --chart-2: oklch(0.696 0.17 162.48);
-    --chart-3: oklch(0.769 0.188 70.08);
-    --chart-4: oklch(0.627 0.265 303.9);
-    --chart-5: oklch(0.645 0.246 16.439);
-    --sidebar: oklch(0.17 0.008 155);
-    --sidebar-foreground: oklch(0.94 0.005 155);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(0.94 0.005 155);
-    --sidebar-accent: oklch(0.22 0.01 155);
-    --sidebar-accent-foreground: oklch(0.94 0.005 155);
-    --sidebar-border: oklch(1 0 0 / 8%);
-    --sidebar-ring: oklch(0.55 0.01 155);
+@keyframes fade {
+    from {
+        opacity: 0;
+    }
 }
 
 @layer base {
-    * {
-        @apply border-border outline-ring/50;
+    html {
+        background: var(--page);
+        color: var(--ink);
+        -webkit-font-smoothing: antialiased;
     }
     body {
-        @apply bg-background text-foreground;
+        min-height: 100dvh;
+    }
+    :focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+        border-radius: 4px;
+    }
+    ::selection {
+        background: color-mix(in oklab, var(--accent) 35%, transparent);
     }
 }
 
-.page-section {
-    @apply bg-card border border-border/60 shadow-sm dark:border-white/[0.06] dark:shadow-none;
+@layer components {
+    /* Numbers that line up in columns (tables, axes, ranks). */
+    .tnum {
+        font-variant-numeric: tabular-nums;
+    }
+
+    /* The one display style: big and tight. Hierarchy comes from size,
+       so the weight stays moderate. */
+    .display {
+        font-weight: 600;
+        letter-spacing: -0.03em;
+        line-height: 0.95;
+    }
+
+    .skeleton {
+        background: linear-gradient(
+            90deg,
+            var(--raised) 0%,
+            color-mix(in oklab, var(--raised) 60%, var(--surface)) 50%,
+            var(--raised) 100%
+        );
+        background-size: 200% 100%;
+        animation: shimmer 1.4s linear infinite;
+        border-radius: 6px;
+    }
+}
+
+@keyframes shimmer {
+    to {
+        background-position: -200% 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 1ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 1ms !important;
+    }
 }
