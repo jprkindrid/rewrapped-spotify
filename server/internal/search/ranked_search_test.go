@@ -143,3 +143,34 @@ func TestSearchRankedTrackMatchArtist(t *testing.T) {
 		})
 	}
 }
+
+func TestSearchRankedFirstTrack(t *testing.T) {
+	day := func(d int) time.Time { return time.Date(2024, 1, d, 0, 0, 0, 0, time.UTC) }
+	data := []parser.MinifiedSongData{
+		{Ts: day(5), ArtistName: "Kindrid", TrackName: "Altair", MsPlayed: 1000, SpotifyTrackURI: "spotify:track:a"},
+		{Ts: day(2), ArtistName: "Kindrid", TrackName: "Demise", MsPlayed: 1000, SpotifyTrackURI: "spotify:track:b"},
+	}
+
+	tests := []struct {
+		name   string
+		entity string
+		want   string
+	}{
+		{name: "artist gets earliest track", entity: EntityArtist, want: "Demise"},
+		{name: "track leaves it empty", entity: EntityTrack, want: ""},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			results := SearchRanked(data, RankedSearchOptions{Query: "i", Entity: tt.entity, SortBy: "count"})
+			if len(results) == 0 {
+				t.Fatal("expected results")
+			}
+			for _, r := range results {
+				if r.FirstTrack != tt.want {
+					t.Fatalf("%s: expected first track %q, got %q", r.Name, tt.want, r.FirstTrack)
+				}
+			}
+		})
+	}
+}

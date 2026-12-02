@@ -40,6 +40,8 @@ export interface RankedSearchEntry {
     trackName?: string;
     artistName?: string;
     firstListen: string;
+    /** Artist searches only: the track playing at firstListen. */
+    firstTrack?: string;
     totalMs: number;
     count: number;
     uri: string;
@@ -75,6 +77,8 @@ export interface ClockEntry {
 export interface DiscoveryEntry {
     name: string;
     firstListen: string; // YYYY-MM-DD
+    /** The track playing at firstListen. */
+    firstTrack: string;
     totalMs: number;
     count: number;
     /** One of the artist's tracks, used to look up their picture. */

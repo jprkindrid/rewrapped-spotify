@@ -20,9 +20,10 @@ func TestGenerateDiscoveryDataIncludesTrackURI(t *testing.T) {
 	tests := []struct {
 		name      string
 		wantFirst string
+		wantTrack string
 	}{
-		{name: "Kindrid", wantFirst: "2024-01-02"},
-		{name: "EDEN", wantFirst: "2024-01-03"},
+		{name: "Kindrid", wantFirst: "2024-01-02", wantTrack: "Demise"},
+		{name: "EDEN", wantFirst: "2024-01-03", wantTrack: "love; not wrong"},
 	}
 
 	byName := make(map[string]DiscoveryEntry, len(entries))
@@ -41,6 +42,9 @@ func TestGenerateDiscoveryDataIncludesTrackURI(t *testing.T) {
 			}
 			if e.FirstListen != tt.wantFirst {
 				t.Fatalf("expected first listen %s, got %s", tt.wantFirst, e.FirstListen)
+			}
+			if e.FirstTrack != tt.wantTrack {
+				t.Fatalf("expected first track %s, got %s", tt.wantTrack, e.FirstTrack)
 			}
 		})
 	}

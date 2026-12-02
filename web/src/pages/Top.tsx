@@ -299,6 +299,14 @@ function ResultSection({
                                         label: "First played",
                                         value: fmtDay(parseDay(r.firstListen)),
                                     },
+                                    ...(r.firstTrack
+                                        ? [
+                                              {
+                                                  label: "First track",
+                                                  value: r.firstTrack,
+                                              },
+                                          ]
+                                        : []),
                                 ],
                             }}
                         >
@@ -343,6 +351,14 @@ function ResultSection({
                                 <p className="text-ink-3 mt-0.5 truncate text-xs">
                                     First played{" "}
                                     {fmtDay(parseDay(r.firstListen))}
+                                    {r.firstTrack && (
+                                        <>
+                                            {" with "}
+                                            <span className="text-ink-2">
+                                                {r.firstTrack}
+                                            </span>
+                                        </>
+                                    )}
                                 </p>
                             </div>
                             <div className="hidden shrink-0 text-right sm:block">

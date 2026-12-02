@@ -12,6 +12,7 @@ import (
 type DiscoveryEntry struct {
 	Name        string `json:"name"`
 	FirstListen string `json:"firstListen"`
+	FirstTrack  string `json:"firstTrack"`
 	TotalMs     int    `json:"totalMs"`
 	Count       int    `json:"count"`
 	// URI is one of the artist's tracks: the images endpoint looks up an
@@ -88,6 +89,7 @@ func GenerateDiscoveryData(data []parser.MinifiedSongData, start, end time.Time,
 	// Pass 2: compute all-time stats for the selected artists (no date filter)
 	type allTimeStats struct {
 		firstListen time.Time
+		firstTrack  string
 		totalMs     int
 		count       int
 		trackURI    string
@@ -105,12 +107,14 @@ func GenerateDiscoveryData(data []parser.MinifiedSongData, start, end time.Time,
 		if !exists {
 			stats = &allTimeStats{
 				firstListen: entry.Ts,
+				firstTrack:  entry.TrackName,
 			}
 			allTimeMap[name] = stats
 		}
 
 		if entry.Ts.Before(stats.firstListen) {
 			stats.firstListen = entry.Ts
+			stats.firstTrack = entry.TrackName
 		}
 		if stats.trackURI == "" {
 			stats.trackURI = entry.SpotifyTrackURI
@@ -124,6 +128,7 @@ func GenerateDiscoveryData(data []parser.MinifiedSongData, start, end time.Time,
 		entries = append(entries, DiscoveryEntry{
 			Name:        name,
 			FirstListen: stats.firstListen.Format("2006-01-02"),
+			FirstTrack:  stats.firstTrack,
 			TotalMs:     stats.totalMs,
 			Count:       stats.count,
 			URI:         stats.trackURI,

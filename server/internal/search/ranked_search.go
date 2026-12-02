@@ -41,6 +41,7 @@ type RankedSearchEntry struct {
 	TrackName    string `json:"trackName,omitempty"`
 	ArtistName   string `json:"artistName,omitempty"`
 	FirstListen  string `json:"firstListen"`
+	FirstTrack   string `json:"firstTrack,omitempty"`
 	TotalMs      int    `json:"totalMs"`
 	Count        int    `json:"count"`
 	URI          string `json:"uri"`
@@ -55,6 +56,7 @@ type rankedStats struct {
 	trackName    string
 	artistName   string
 	firstListen  time.Time
+	firstTrack   string
 	totalMs      int
 	count        int
 	uri          string
@@ -115,6 +117,7 @@ func SearchRanked(data []parser.MinifiedSongData, opts RankedSearchOptions) []Ra
 				trackName:   trackName,
 				artistName:  artistName,
 				firstListen: entry.Ts,
+				firstTrack:  entry.TrackName,
 				uri:         uri,
 			}
 			statsByKey[key] = stats
@@ -122,6 +125,7 @@ func SearchRanked(data []parser.MinifiedSongData, opts RankedSearchOptions) []Ra
 
 		if entry.Ts.Before(stats.firstListen) {
 			stats.firstListen = entry.Ts
+			stats.firstTrack = entry.TrackName
 		}
 
 		stats.totalMs += entry.MsPlayed
@@ -139,11 +143,17 @@ func SearchRanked(data []parser.MinifiedSongData, opts RankedSearchOptions) []Ra
 			continue
 		}
 
+		firstTrack := ""
+		if entity == EntityArtist {
+			firstTrack = stats.firstTrack
+		}
+
 		entries = append(entries, RankedSearchEntry{
 			Name:         stats.name,
 			TrackName:    stats.trackName,
 			ArtistName:   stats.artistName,
 			FirstListen:  stats.firstListen.Format("2006-01-02"),
+			FirstTrack:   firstTrack,
 			TotalMs:      stats.totalMs,
 			Count:        stats.count,
 			URI:          stats.uri,

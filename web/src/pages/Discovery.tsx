@@ -140,6 +140,11 @@ function Timeline({ artists }: { artists: DiscoveryEntry[] }) {
                                         <p className="truncate font-semibold">
                                             {a.name}
                                         </p>
+                                        {a.firstTrack && (
+                                            <p className="text-ink-3 truncate text-xs">
+                                                {a.firstTrack}
+                                            </p>
+                                        )}
                                         <div
                                             className="bg-raised mt-2 h-1 overflow-hidden rounded-full"
                                             aria-hidden
@@ -249,6 +254,11 @@ function Lookup() {
                                             First heard{" "}
                                             {fmtDay(parseDay(a.firstListen))}
                                         </p>
+                                        {a.firstTrack && (
+                                            <p className="text-ink-3 truncate text-xs">
+                                                {a.firstTrack}
+                                            </p>
+                                        )}
                                     </div>
                                     <div className="shrink-0 text-right">
                                         <p className="tnum text-sm font-semibold">
@@ -270,7 +280,13 @@ function Lookup() {
 
 /** What the phone popover shows for one artist in either list. */
 function artistDetails(
-    a: { name: string; firstListen: string; count: number; totalMs: number },
+    a: {
+        name: string;
+        firstListen: string;
+        firstTrack?: string;
+        count: number;
+        totalMs: number;
+    },
     art?: { ImageURL: string; ItemURL: string }
 ): Details {
     return {
@@ -280,6 +296,9 @@ function artistDetails(
         href: art?.ItemURL,
         stats: [
             { label: "First heard", value: fmtDay(parseDay(a.firstListen)) },
+            ...(a.firstTrack
+                ? [{ label: "First track", value: a.firstTrack }]
+                : []),
             { label: "Plays", value: fmtNumber(a.count) },
             { label: "Time listened", value: fmtDuration(a.totalMs) },
         ],
