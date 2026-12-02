@@ -35,6 +35,8 @@ func (cfg *ApiConfig) HandlerUpload(w http.ResponseWriter, r *http.Request) {
 			userSongData = append(userSongData, data...)
 		}
 	}
+	userSongData = parser.DedupeStreams(userSongData)
+
 	_, err = services.StoreData(r, userSongData, cfg.DB, cfg.Env)
 	if err != nil {
 		utils.RespondWithError(w, http.StatusInternalServerError, "unable to store user data in database", err)
