@@ -4,6 +4,7 @@ import { Search, X } from "lucide-react";
 
 import { QueryState } from "@/components/QueryState";
 import { Artwork } from "@/components/Artwork";
+import { DetailRow } from "@/components/DetailRow";
 import { RankRow, RankRowSkeleton } from "@/components/RankRow";
 import { Button, Card, Segmented, Spinner } from "@/components/ui";
 import { fmtDay, fmtDuration, fmtNumber, parseDay } from "@/lib/format";
@@ -259,17 +260,55 @@ function ResultSection({
             >
                 <ul className="divide-line flex flex-col divide-y">
                     {list.map((r, i) => (
-                        <li
+                        <DetailRow
                             key={r.uri + r.name + r.artistName}
-                            className="flex items-center gap-4 px-3 py-3"
+                            className="flex items-center gap-3 px-2 py-3 sm:gap-4 sm:px-3"
+                            details={{
+                                title:
+                                    r.entity === "track"
+                                        ? r.trackName || r.name
+                                        : r.name,
+                                subtitle:
+                                    r.entity === "track"
+                                        ? r.artistName
+                                        : undefined,
+                                kind: entity === "artists" ? "artist" : "track",
+                                image: art.data?.[i]?.ImageURL,
+                                href: art.data?.[i]?.ItemURL,
+                                stats: [
+                                    {
+                                        label: "Rank in range",
+                                        value:
+                                            r.rangeRank > 0
+                                                ? `#${fmtNumber(r.rangeRank)}`
+                                                : "Not in range",
+                                    },
+                                    {
+                                        label: "Plays in range",
+                                        value: fmtNumber(r.rangeCount),
+                                    },
+                                    {
+                                        label: "Time in range",
+                                        value: fmtDuration(r.rangeTotalMs),
+                                    },
+                                    {
+                                        label: "Plays all time",
+                                        value: fmtNumber(r.count),
+                                    },
+                                    {
+                                        label: "First played",
+                                        value: fmtDay(parseDay(r.firstListen)),
+                                    },
+                                ],
+                            }}
                         >
-                            <span className="w-16 shrink-0 text-center">
+                            <span className="w-11 shrink-0 text-right sm:w-16 sm:text-center">
                                 {r.rangeRank > 0 ? (
-                                    <span className="tnum text-xl font-bold">
+                                    <span className="tnum text-base font-bold sm:text-xl">
                                         #{fmtNumber(r.rangeRank)}
                                     </span>
                                 ) : (
-                                    <span className="text-ink-3 text-xs">
+                                    <span className="text-ink-3 block text-xs leading-tight">
                                         not in range
                                     </span>
                                 )}
@@ -290,12 +329,23 @@ function ResultSection({
                                         {r.artistName}
                                     </p>
                                 )}
-                                <p className="text-ink-3 mt-0.5 text-xs">
+                                {/* Phones: stats sit under the name so the
+                                    title gets the row's width. */}
+                                <p className="tnum text-ink-2 mt-0.5 truncate text-xs sm:hidden">
+                                    <span className="font-semibold">
+                                        {fmtNumber(r.rangeCount)} plays
+                                    </span>
+                                    {" · "}
+                                    {fmtDuration(r.rangeTotalMs)} in range
+                                    {" · "}
+                                    {fmtNumber(r.count)} all time
+                                </p>
+                                <p className="text-ink-3 mt-0.5 truncate text-xs">
                                     First played{" "}
                                     {fmtDay(parseDay(r.firstListen))}
                                 </p>
                             </div>
-                            <div className="shrink-0 text-right">
+                            <div className="hidden shrink-0 text-right sm:block">
                                 <p className="tnum text-sm font-semibold">
                                     {fmtNumber(r.rangeCount)} plays
                                 </p>
@@ -306,7 +356,7 @@ function ResultSection({
                                     {fmtNumber(r.count)} all time
                                 </p>
                             </div>
-                        </li>
+                        </DetailRow>
                     ))}
                 </ul>
             </QueryState>

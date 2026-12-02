@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Search } from "lucide-react";
 
 import { Artwork } from "@/components/Artwork";
+import { DetailRow, type Details } from "@/components/DetailRow";
 import { QueryState } from "@/components/QueryState";
 import { Card } from "@/components/ui";
 import { cx } from "@/lib/cx";
@@ -69,9 +70,7 @@ function Timeline({ artists }: { artists: DiscoveryEntry[] }) {
             URI: a.uri,
         }))
     );
-    const imageOf = new Map(
-        byDate.map((a, i) => [a.name, art.data?.[i]?.ImageURL])
-    );
+    const artOf = new Map(byDate.map((a, i) => [a.name, art.data?.[i]]));
     const top = artists.reduce((m, a) => (value(a) > value(m) ? a : m));
     const max = value(top);
 
@@ -114,15 +113,19 @@ function Timeline({ artists }: { artists: DiscoveryEntry[] }) {
                         </div>
                         <ol className="flex flex-col gap-1">
                             {list.map((a) => (
-                                <li
+                                <DetailRow
                                     key={a.name}
-                                    className="hover:bg-raised/60 grid grid-cols-[3.5rem_auto_1fr_auto] items-center gap-x-4 rounded-lg px-2 py-2 transition-colors"
+                                    className="hover:bg-raised/60 grid grid-cols-[3rem_auto_1fr_auto] items-center gap-x-3 rounded-lg px-2 py-2 transition-colors sm:grid-cols-[3.5rem_auto_1fr_auto] sm:gap-x-4"
+                                    details={artistDetails(
+                                        a,
+                                        artOf.get(a.name)
+                                    )}
                                 >
                                     <span className="tnum text-ink-3 text-sm">
                                         {fmtMonthDay(parseDay(a.firstListen))}
                                     </span>
                                     <Artwork
-                                        src={imageOf.get(a.name)}
+                                        src={artOf.get(a.name)?.ImageURL}
                                         kind="artist"
                                         className="size-10"
                                     />
@@ -159,7 +162,7 @@ function Timeline({ artists }: { artists: DiscoveryEntry[] }) {
                                                 : fmtDuration(a.totalMs)}
                                         </p>
                                     </div>
-                                </li>
+                                </DetailRow>
                             ))}
                         </ol>
                     </section>
@@ -221,9 +224,10 @@ function Lookup() {
                     >
                         <ul className="divide-line flex flex-col divide-y">
                             {list.map((a, i) => (
-                                <li
+                                <DetailRow
                                     key={a.name}
-                                    className="flex items-center gap-4 py-3"
+                                    className="flex items-center gap-3 py-3 sm:gap-4"
+                                    details={artistDetails(a, art.data?.[i])}
                                 >
                                     <Artwork
                                         src={art.data?.[i]?.ImageURL}
@@ -234,7 +238,7 @@ function Lookup() {
                                         <p className="truncate font-semibold">
                                             {a.name}
                                         </p>
-                                        <p className="text-ink-2 text-sm">
+                                        <p className="text-ink-2 truncate text-sm">
                                             First heard{" "}
                                             {fmtDay(parseDay(a.firstListen))}
                                         </p>
@@ -247,7 +251,7 @@ function Lookup() {
                                             {fmtDuration(a.totalMs)}
                                         </p>
                                     </div>
-                                </li>
+                                </DetailRow>
                             ))}
                         </ul>
                     </QueryState>
@@ -255,4 +259,22 @@ function Lookup() {
             )}
         </Card>
     );
+}
+
+/** What the phone popover shows for one artist in either list. */
+function artistDetails(
+    a: { name: string; firstListen: string; count: number; totalMs: number },
+    art?: { ImageURL: string; ItemURL: string }
+): Details {
+    return {
+        title: a.name,
+        kind: "artist",
+        image: art?.ImageURL,
+        href: art?.ItemURL,
+        stats: [
+            { label: "First heard", value: fmtDay(parseDay(a.firstListen)) },
+            { label: "Plays", value: fmtNumber(a.count) },
+            { label: "Time listened", value: fmtDuration(a.totalMs) },
+        ],
+    };
 }
