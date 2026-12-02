@@ -1,4 +1,4 @@
-import { useMemo, useState, type PointerEvent } from "react";
+import { useMemo, useRef, useState, type PointerEvent } from "react";
 
 import { heat } from "./heat";
 import { TipRow, Tooltip } from "./Tooltip";
@@ -168,6 +168,7 @@ export function CalendarHeatmap({
     year: number;
 }) {
     const [ref, width] = useWidth<HTMLDivElement>();
+    const scrollRef = useRef<HTMLDivElement>(null);
     const [tip, setTip] = useState<{ day: Date; x: number; y: number } | null>(
         null
     );
@@ -234,64 +235,76 @@ export function CalendarHeatmap({
 
     return (
         <div>
+            {/* The tooltip lives in this outer box, not the scrolling one:
+                overflow-x: auto also forces overflow-y to auto, so a tooltip
+                hanging below the last row would add a vertical scrollbar. */}
             <div
                 ref={ref}
-                className="relative overflow-x-auto"
+                className="relative"
                 onPointerLeave={() => setTip(null)}
             >
-                {width > 0 && (
-                    <svg
-                        width={labelW + cols * (cell + gap)}
-                        height={height}
-                        role="img"
-                        aria-label={`Daily listening in ${year}`}
-                    >
-                        {months.map((m) => (
-                            <text
-                                key={m.label}
-                                x={labelW + m.col * (cell + gap)}
-                                y={11}
-                                className="fill-ink-3 text-[10px]"
-                            >
-                                {m.label}
-                            </text>
-                        ))}
-                        {[1, 3, 5].map((r) => (
-                            <text
-                                key={r}
-                                x={0}
-                                y={18 + r * (cell + gap) + cell / 2}
-                                dy="0.32em"
-                                className="fill-ink-3 text-[10px]"
-                            >
-                                {WEEKDAYS[r]}
-                            </text>
-                        ))}
-                        {cells.map((c) =>
-                            c.inYear ? (
-                                <rect
-                                    key={c.date.getTime()}
-                                    x={labelW + c.col * (cell + gap)}
-                                    y={18 + c.row * (cell + gap)}
-                                    width={cell}
-                                    height={cell}
-                                    rx={2}
-                                    fill={heat(level(c.ms))}
-                                    onPointerEnter={() =>
-                                        setTip({
-                                            day: c.date,
-                                            x:
-                                                labelW +
-                                                c.col * (cell + gap) +
-                                                cell / 2,
-                                            y: 18 + c.row * (cell + gap),
-                                        })
-                                    }
-                                />
-                            ) : null
-                        )}
-                    </svg>
-                )}
+                <div
+                    ref={scrollRef}
+                    className="overflow-x-auto"
+                    onScroll={() => setTip(null)}
+                >
+                    {width > 0 && (
+                        <svg
+                            width={labelW + cols * (cell + gap)}
+                            height={height}
+                            className="block"
+                            role="img"
+                            aria-label={`Daily listening in ${year}`}
+                        >
+                            {months.map((m) => (
+                                <text
+                                    key={m.label}
+                                    x={labelW + m.col * (cell + gap)}
+                                    y={11}
+                                    className="fill-ink-3 text-[10px]"
+                                >
+                                    {m.label}
+                                </text>
+                            ))}
+                            {[1, 3, 5].map((r) => (
+                                <text
+                                    key={r}
+                                    x={0}
+                                    y={18 + r * (cell + gap) + cell / 2}
+                                    dy="0.32em"
+                                    className="fill-ink-3 text-[10px]"
+                                >
+                                    {WEEKDAYS[r]}
+                                </text>
+                            ))}
+                            {cells.map((c) =>
+                                c.inYear ? (
+                                    <rect
+                                        key={c.date.getTime()}
+                                        x={labelW + c.col * (cell + gap)}
+                                        y={18 + c.row * (cell + gap)}
+                                        width={cell}
+                                        height={cell}
+                                        rx={2}
+                                        fill={heat(level(c.ms))}
+                                        onPointerEnter={() =>
+                                            setTip({
+                                                day: c.date,
+                                                x:
+                                                    labelW +
+                                                    c.col * (cell + gap) +
+                                                    cell / 2 -
+                                                    (scrollRef.current
+                                                        ?.scrollLeft ?? 0),
+                                                y: 18 + c.row * (cell + gap),
+                                            })
+                                        }
+                                    />
+                                ) : null
+                            )}
+                        </svg>
+                    )}
+                </div>
                 {tip && (
                     <Tooltip x={tip.x} y={tip.y} width={width}>
                         <div className="mb-1 font-semibold">

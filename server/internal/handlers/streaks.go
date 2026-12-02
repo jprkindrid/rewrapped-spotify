@@ -2,6 +2,10 @@ package handlers
 
 import (
 	"net/http"
+	"time"
+	// Embeds the IANA time zone database so LoadLocation works even when the
+	// runtime image has no /usr/share/zoneinfo.
+	_ "time/tzdata"
 
 	"github.com/jprkindrid/rewrapped-spotify/internal/constants"
 	"github.com/jprkindrid/rewrapped-spotify/internal/streaks"
@@ -30,7 +34,14 @@ func (cfg *ApiConfig) HandlerStreaks(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	streaksData := streaks.GenerateStreaksData(data, timeParams.Start, timeParams.End)
+	// Days are bucketed in the caller's time zone (an IANA name such as
+	// "America/New_York"). Missing or unknown zones fall back to UTC.
+	loc, err := time.LoadLocation(r.URL.Query().Get("tz"))
+	if err != nil {
+		loc = time.UTC
+	}
+
+	streaksData := streaks.GenerateStreaksData(data, timeParams.Start, timeParams.End, loc)
 
 	utils.RespondWithJSON(w, http.StatusOK, streaksData)
 }

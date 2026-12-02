@@ -300,10 +300,12 @@ export function dataApi(caller: Caller) {
                 }
             ),
 
-        streaks: (range: Range) =>
+        /** Days are bucketed in `tz` (an IANA zone name, e.g.
+         *  "America/New_York") so they match the user's own calendar. */
+        streaks: (range: Range, tz: string) =>
             request<StreaksResponse>("POST", "/api/streaks", {
                 caller,
-                query: { ...range },
+                query: { ...range, tz },
             }),
     };
 }

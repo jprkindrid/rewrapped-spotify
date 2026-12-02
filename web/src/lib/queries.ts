@@ -149,9 +149,10 @@ export function useClock() {
 export function useStreaks() {
     const { api, who } = useApi();
     const { range } = useScope();
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
     return useQuery({
-        queryKey: [who, "streaks", range],
-        queryFn: () => api.streaks(range),
+        queryKey: [who, "streaks", range, tz],
+        queryFn: () => api.streaks(range, tz),
         staleTime: STALE,
         placeholderData: keepPreviousData,
     });

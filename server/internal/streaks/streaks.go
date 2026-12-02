@@ -19,7 +19,10 @@ type StreaksResponse struct {
 	TotalActiveDays int             `json:"totalActiveDays"`
 }
 
-func GenerateStreaksData(data []parser.MinifiedSongData, start, end time.Time) StreaksResponse {
+// GenerateStreaksData buckets listening into calendar days in loc, so a play
+// late on Dec 31 local time isn't counted as Jan 1 just because it's already
+// the next day in UTC.
+func GenerateStreaksData(data []parser.MinifiedSongData, start, end time.Time, loc *time.Location) StreaksResponse {
 	dayTotals := make(map[string]int64)
 
 	for _, entry := range data {
@@ -27,7 +30,7 @@ func GenerateStreaksData(data []parser.MinifiedSongData, start, end time.Time) S
 			continue
 		}
 
-		day := entry.Ts.Format("2006-01-02")
+		day := entry.Ts.In(loc).Format("2006-01-02")
 		dayTotals[day] += int64(entry.MsPlayed)
 	}
 
