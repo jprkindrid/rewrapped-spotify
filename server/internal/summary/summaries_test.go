@@ -210,3 +210,54 @@ func TestFilterTracksByQueryUsesTrackName(t *testing.T) {
 		t.Fatalf("unexpected track result: %s", results[0].TrackName)
 	}
 }
+
+func TestAddFirstListens(t *testing.T) {
+	day := func(d int) time.Time { return time.Date(2024, 1, d, 0, 0, 0, 0, time.UTC) }
+	data := []parser.MinifiedSongData{
+		{Ts: day(20), ArtistName: "Kindrid", TrackName: "Altair", MsPlayed: 1000},
+		{Ts: day(2), ArtistName: "Kindrid", TrackName: "Demise", MsPlayed: 1000},
+		{Ts: day(9), ArtistName: "Kindrid", TrackName: "Altair", MsPlayed: 1000},
+	}
+	// The range only covers day 20, so the first listens come from plays
+	// outside it.
+	start, end := day(15), day(25)
+
+	tests := []struct {
+		name      string
+		entries   []ScoredEntry
+		byArtist  bool
+		wantFirst string
+		wantTrack string
+	}{
+		{
+			name:      "artist",
+			entries:   TopArtistsInRange(data, start, end, "count"),
+			byArtist:  true,
+			wantFirst: "2024-01-02",
+			wantTrack: "Demise",
+		},
+		{
+			name:      "track",
+			entries:   TopTracksInRange(data, start, end, "count"),
+			byArtist:  false,
+			wantFirst: "2024-01-09",
+			wantTrack: "",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if len(tt.entries) != 1 {
+				t.Fatalf("expected 1 entry in range, got %d", len(tt.entries))
+			}
+			AddFirstListens(data, tt.entries, tt.byArtist)
+			e := tt.entries[0]
+			if e.FirstListen != tt.wantFirst {
+				t.Fatalf("expected first listen %s, got %s", tt.wantFirst, e.FirstListen)
+			}
+			if e.FirstTrack != tt.wantTrack {
+				t.Fatalf("expected first track %q, got %q", tt.wantTrack, e.FirstTrack)
+			}
+		})
+	}
+}

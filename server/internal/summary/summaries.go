@@ -16,6 +16,9 @@ type ScoredEntry struct {
 	TotalMs    int
 	Count      int
 	URI        string
+	// All-time, not limited to the range; set by AddFirstListens.
+	FirstListen string `json:"FirstListen,omitempty"`
+	FirstTrack  string `json:"FirstTrack,omitempty"`
 }
 
 func TopArtistsInRange(data []parser.MinifiedSongData, start, end time.Time, sortBy string) []ScoredEntry {
@@ -110,6 +113,46 @@ func TopTracksInRange(data []parser.MinifiedSongData, start, end time.Time, sort
 	}
 
 	return sorted
+}
+
+// AddFirstListens sets FirstListen on each entry to the day of its earliest
+// play in all of data, ignoring any date range. For artists it also sets
+// FirstTrack, the track played then. Entries are matched by Name, which is
+// the artist name for artists and "track - artist" for tracks. Call it on a
+// page of results: it only tracks the entries it is given.
+func AddFirstListens(data []parser.MinifiedSongData, entries []ScoredEntry, byArtist bool) {
+	type first struct {
+		ts    time.Time
+		track string
+	}
+
+	indexByName := make(map[string]int, len(entries))
+	for i, e := range entries {
+		indexByName[e.Name] = i
+	}
+	firsts := make(map[string]first, len(entries))
+
+	for _, entry := range data {
+		key := entry.ArtistName
+		if !byArtist {
+			key = entry.TrackName + " - " + entry.ArtistName
+		}
+		if _, ok := indexByName[key]; !ok {
+			continue
+		}
+		f, seen := firsts[key]
+		if !seen || entry.Ts.Before(f.ts) {
+			firsts[key] = first{ts: entry.Ts, track: entry.TrackName}
+		}
+	}
+
+	for key, f := range firsts {
+		e := &entries[indexByName[key]]
+		e.FirstListen = f.ts.Format("2006-01-02")
+		if byArtist {
+			e.FirstTrack = f.track
+		}
+	}
 }
 
 func FilterArtistsByQuery(entries []ScoredEntry, query string) []ScoredEntry {

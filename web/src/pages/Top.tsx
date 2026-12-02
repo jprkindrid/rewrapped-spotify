@@ -168,6 +168,32 @@ function Page({
     const art = useArtwork(entity, items);
     return items.map((e, i) => (
         <RankRow
+            details={{
+                title: entity === "tracks" ? e.TrackName || e.Name : e.Name,
+                subtitle: entity === "tracks" ? e.ArtistName : undefined,
+                kind: entity === "artists" ? "artist" : "track",
+                image: art.data?.[i]?.ImageURL,
+                href: art.data?.[i]?.ItemURL,
+                stats: [
+                    {
+                        label: "Rank in range",
+                        value: `#${fmtNumber(offset + i + 1)}`,
+                    },
+                    { label: "Plays in range", value: fmtNumber(e.Count) },
+                    { label: "Time in range", value: fmtDuration(e.TotalMs) },
+                    ...(e.FirstListen
+                        ? [
+                              {
+                                  label: "First played",
+                                  value: fmtDay(parseDay(e.FirstListen)),
+                              },
+                          ]
+                        : []),
+                    ...(e.FirstTrack
+                        ? [{ label: "First track", value: e.FirstTrack }]
+                        : []),
+                ],
+            }}
             key={e.URI + e.Name}
             rank={offset + i + 1}
             kind={entity === "artists" ? "artist" : "track"}
@@ -262,7 +288,7 @@ function ResultSection({
                     {list.map((r, i) => (
                         <DetailRow
                             key={r.uri + r.name + r.artistName}
-                            className="flex items-center gap-3 px-2 py-3 sm:gap-4 sm:px-3"
+                            className="flex items-center gap-3 rounded-lg px-2 py-3 sm:gap-4 sm:px-3"
                             details={{
                                 title:
                                     r.entity === "track"
@@ -345,20 +371,6 @@ function ResultSection({
                                     </span>
                                     {" · "}
                                     {fmtDuration(r.rangeTotalMs)} in range
-                                    {" · "}
-                                    {fmtNumber(r.count)} all time
-                                </p>
-                                <p className="text-ink-3 mt-0.5 truncate text-xs">
-                                    First played{" "}
-                                    {fmtDay(parseDay(r.firstListen))}
-                                    {r.firstTrack && (
-                                        <>
-                                            {" with "}
-                                            <span className="text-ink-2">
-                                                {r.firstTrack}
-                                            </span>
-                                        </>
-                                    )}
                                 </p>
                             </div>
                             <div className="hidden shrink-0 text-right sm:block">
@@ -367,9 +379,6 @@ function ResultSection({
                                 </p>
                                 <p className="tnum text-ink-3 text-xs">
                                     {fmtDuration(r.rangeTotalMs)} in range
-                                </p>
-                                <p className="tnum text-ink-3 text-xs">
-                                    {fmtNumber(r.count)} all time
                                 </p>
                             </div>
                         </DetailRow>

@@ -13,6 +13,10 @@ export interface ScoredEntry {
     ArtistName: string;
     TotalMs: number;
     Count: number;
+    /** All time, not limited to the range. Only on summary list pages. */
+    FirstListen?: string;
+    /** Artists only: the track played at FirstListen. */
+    FirstTrack?: string;
     URI: string;
 }
 

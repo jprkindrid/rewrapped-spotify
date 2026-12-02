@@ -122,7 +122,7 @@ function Timeline({ artists }: { artists: DiscoveryEntry[] }) {
                             {list.map((a) => (
                                 <DetailRow
                                     key={a.name}
-                                    className="hover:bg-raised/60 grid grid-cols-[3rem_auto_1fr_auto] items-center gap-x-3 rounded-lg px-2 py-2 transition-colors sm:grid-cols-[3.5rem_auto_1fr_auto] sm:gap-x-4"
+                                    className="grid grid-cols-[3rem_auto_1fr_auto] items-center gap-x-3 rounded-lg px-2 py-2 transition-colors sm:grid-cols-[3.5rem_auto_1fr_auto] sm:gap-x-4"
                                     details={artistDetails(
                                         a,
                                         artOf.get(a.name)
@@ -238,7 +238,7 @@ function Lookup() {
                             {list.map((a, i) => (
                                 <DetailRow
                                     key={a.name}
-                                    className="flex items-center gap-3 py-3 sm:gap-4"
+                                    className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-3 sm:gap-4"
                                     details={artistDetails(a, art.data?.[i])}
                                 >
                                     <Artwork

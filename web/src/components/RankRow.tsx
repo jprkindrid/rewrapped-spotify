@@ -1,12 +1,14 @@
 import { ExternalLink } from "lucide-react";
 
 import { Artwork } from "@/components/Artwork";
+import { DetailRow, type Details } from "@/components/DetailRow";
 import { cx } from "@/lib/cx";
 import { fmtDuration, fmtNumber } from "@/lib/format";
 import type { SortBy } from "@/lib/types";
 
 /** One ranked artist or track: rank, art, name, and the metric being ranked
- *  by, with a thin bar relative to #1 so gaps between ranks are visible. */
+ *  by, with a thin bar relative to #1 so gaps between ranks are visible.
+ *  With `details` the row opens a popover, which also carries the link. */
 export function RankRow({
     rank,
     kind,
@@ -19,6 +21,7 @@ export function RankRow({
     image,
     href,
     compact,
+    details,
 }: {
     rank: number;
     kind: "artist" | "track";
@@ -32,15 +35,21 @@ export function RankRow({
     image?: string;
     href?: string;
     compact?: boolean;
+    details?: Details;
 }) {
+    // A detail row is a button, which can't hold a link; the popover
+    // carries the Spotify link instead.
+    const showLink = href && !details;
+    const className =
+        "group flex items-center gap-3 rounded-2xl px-2 py-2 transition sm:gap-4";
     const value = sortBy === "time" ? totalMs : count;
     const primary =
         sortBy === "time" ? fmtDuration(totalMs) : `${fmtNumber(count)} plays`;
     const secondary =
         sortBy === "time" ? `${fmtNumber(count)} plays` : fmtDuration(totalMs);
 
-    return (
-        <li className="group hover:bg-raised/60 flex items-center gap-3 rounded-2xl px-2 py-2 transition sm:gap-4">
+    const content = (
+        <>
             <span
                 className={cx(
                     "tnum text-ink-3 w-8 shrink-0 text-right font-semibold",
@@ -57,7 +66,7 @@ export function RankRow({
             <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
                     <p className="truncate font-semibold">{name}</p>
-                    {href && (
+                    {showLink && (
                         <a
                             href={href}
                             target="_blank"
@@ -89,8 +98,17 @@ export function RankRow({
                 <p className="tnum text-sm font-semibold">{primary}</p>
                 <p className="tnum text-ink-3 text-xs">{secondary}</p>
             </div>
-        </li>
+        </>
     );
+
+    if (details) {
+        return (
+            <DetailRow className={className} details={details}>
+                {content}
+            </DetailRow>
+        );
+    }
+    return <li className={cx("hover:bg-raised/60", className)}>{content}</li>;
 }
 
 export function RankRowSkeleton({ n = 5 }: { n?: number }) {

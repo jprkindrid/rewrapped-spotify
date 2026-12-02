@@ -90,6 +90,9 @@ func (cfg *ApiConfig) HandlerSummary(w http.ResponseWriter, r *http.Request) {
 		pagedTracks = topTracks[startTracks:endTracks]
 	}
 
+	summary.AddFirstListens(data, pagedArtists, true)
+	summary.AddFirstListens(data, pagedTracks, false)
+
 	utils.RespondWithJSON(w, http.StatusOK, SummaryResponse{
 		OffsetArtists:      paginationParams.OffsetArtists,
 		OffsetTracks:       paginationParams.OffsetTracks,
