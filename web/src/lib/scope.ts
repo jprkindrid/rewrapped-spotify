@@ -77,6 +77,23 @@ export function scopeLabel(s: ScopeSearch): string {
     return `${fmtDay(parseDay(s.from!))} – ${fmtDay(parseDay(s.to!))}`;
 }
 
+/** The scope as a phrase that sits mid-sentence ("your top artists
+ *  during 2025"). Covers presets and custom ranges alike; null for all
+ *  time, where the sentence needs no qualifier. */
+export function scopePhrase(s: ScopeSearch): string | null {
+    const year = scopeYear(s);
+    if (year) return `during ${year}`;
+    const day = (d: string) => fmtDay(parseDay(d));
+    if (s.from && s.to) {
+        return s.from === s.to
+            ? `on ${day(s.from)}`
+            : `from ${day(s.from)} to ${day(s.to)}`;
+    }
+    if (s.from) return `since ${day(s.from)}`;
+    if (s.to) return `up to ${day(s.to)}`;
+    return null;
+}
+
 /** Days covered, used to pick sensible chart intervals. */
 export function scopeDays(s: ScopeSearch, firstYear?: number): number {
     const start = s.from

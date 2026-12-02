@@ -16,7 +16,7 @@ import {
     plural,
 } from "@/lib/format";
 import { useArtistLookup, useArtwork, useDiscovery } from "@/lib/queries";
-import { useScope } from "@/lib/scope";
+import { scopePhrase, useScope } from "@/lib/scope";
 import type { DiscoveryEntry } from "@/lib/types";
 import { useDebounced } from "@/lib/useDebounced";
 
@@ -51,7 +51,8 @@ export function DiscoveryPage() {
  *  stays pinned beside its artists while you scroll; each bar compares
  *  how much an artist stuck against your most-played one. */
 function Timeline({ artists }: { artists: DiscoveryEntry[] }) {
-    const { sortBy } = useScope();
+    const { scope, sortBy } = useScope();
+    const scopePeriod = scopePhrase(scope);
     const value = (a: DiscoveryEntry) =>
         sortBy === "time" ? a.totalMs : a.count;
 
@@ -88,8 +89,14 @@ function Timeline({ artists }: { artists: DiscoveryEntry[] }) {
         <div>
             <header className="mb-6">
                 <h2 className="text-lg font-semibold tracking-tight">
-                    Your top {artists.length} artists, in the order you found
-                    them
+                    Your top {artists.length} artists
+                    {scopePeriod && (
+                        <>
+                            {" "}
+                            <span className="text-accent">{scopePeriod}</span>
+                        </>
+                    )}
+                    , in the order you found them
                 </h2>
                 <p className="text-ink-3 mt-1 text-sm">
                     You’ve had {first.name} the longest, since{" "}
