@@ -5,18 +5,21 @@ import type {
 } from "react";
 import { AlertCircle, LoaderCircle } from "lucide-react";
 
-import { buttonClass, type Variant } from "@/components/buttonClass";
+import { buttonClass, type Size, type Variant } from "@/components/buttonClass";
 import { cx } from "@/lib/cx";
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
     variant?: Variant;
-    size?: "sm" | "md" | "lg";
+    size?: Size;
+    /** Icon above the label; see buttonClass. */
+    stacked?: boolean;
     busy?: boolean;
 }
 
 export function Button({
     variant,
     size,
+    stacked,
     busy,
     className,
     children,
@@ -26,7 +29,7 @@ export function Button({
     return (
         <button
             type="button"
-            className={cx(buttonClass(variant, size), className)}
+            className={cx(buttonClass(variant, size, stacked), className)}
             disabled={disabled || busy}
             aria-busy={busy || undefined}
             {...rest}

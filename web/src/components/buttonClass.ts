@@ -11,16 +11,32 @@ const variants: Record<Variant, string> = {
     danger: "bg-danger text-white hover:brightness-110",
 };
 
+export type Size = "sm" | "md" | "lg";
+
+/** Height and padding for the usual icon-beside-label layout. */
+const boxes: Record<Size, string> = {
+    sm: "h-8 px-3",
+    md: "h-10 px-4",
+    lg: "h-12 px-6",
+};
+const text: Record<Size, string> = {
+    sm: "text-sm",
+    md: "text-sm",
+    lg: "text-base",
+};
+
+/** `stacked` puts the icon above the label and lets the height follow the
+ *  content, for narrow buttons sharing a row (e.g. a sheet's actions). */
 export function buttonClass(
     variant: Variant = "secondary",
-    size: "sm" | "md" | "lg" = "md"
+    size: Size = "md",
+    stacked = false
 ) {
     return cx(
-        "inline-flex items-center justify-center gap-2 rounded-lg font-semibold transition",
+        "inline-flex items-center justify-center rounded-lg font-semibold transition",
         "disabled:pointer-events-none disabled:opacity-50",
-        size === "sm" && "h-8 px-3 text-sm",
-        size === "md" && "h-10 px-4 text-sm",
-        size === "lg" && "h-12 px-6 text-base",
+        stacked ? "flex-col gap-1 px-2 py-2.5" : cx("gap-2", boxes[size]),
+        text[size],
         variants[variant]
     );
 }
