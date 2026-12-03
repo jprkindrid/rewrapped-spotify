@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { ExternalLink, Search } from "lucide-react";
+import { ArrowRight, ExternalLink, Search } from "lucide-react";
 
 import { Artwork } from "@/components/Artwork";
 import { CloseButton, SelectRow } from "@/components/DetailRow";
+import { FocusLink } from "@/components/FocusLink";
 import { QueryState } from "@/components/QueryState";
 import {
     rowButtonClass,
@@ -447,6 +448,13 @@ function ArtistDetail({
                             with {first.trackName}
                         </p>
                     )}
+                    <FocusLink
+                        artist={name}
+                        className="text-accent-ink mt-1 inline-flex items-center gap-1 text-sm font-semibold hover:underline"
+                    >
+                        View full insights
+                        <ArrowRight className="size-3.5" aria-hidden />
+                    </FocusLink>
                 </div>
                 <CloseButton onClick={onClose} />
             </div>

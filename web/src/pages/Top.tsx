@@ -181,6 +181,10 @@ function Page({
                         isArtist={entity === "artists"}
                     />
                 ),
+                insights: {
+                    artist: e.ArtistName || e.Name,
+                    track: entity === "tracks" ? e.TrackName : undefined,
+                },
                 stats: [
                     {
                         label: "Rank in range",
@@ -318,6 +322,16 @@ function ResultSection({
                                         isArtist={r.entity === "artist"}
                                     />
                                 ),
+                                insights: {
+                                    artist:
+                                        r.entity === "track"
+                                            ? r.artistName
+                                            : r.name,
+                                    track:
+                                        r.entity === "track"
+                                            ? r.trackName || r.name
+                                            : undefined,
+                                },
                                 stats: [
                                     {
                                         label: "Rank in range",

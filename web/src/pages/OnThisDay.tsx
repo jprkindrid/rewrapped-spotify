@@ -467,7 +467,45 @@ function RankChunk({
                     sortBy="count"
                     max={max}
                     image={art.data?.[i]?.ImageURL}
-                    href={art.data?.[i]?.ItemURL}
+                    details={{
+                        title:
+                            kind === "track" ? e.TrackName || e.Name : e.Name,
+                        subtitle: kind === "track" ? e.ArtistName : undefined,
+                        kind,
+                        image: art.data?.[i]?.ImageURL,
+                        href: art.data?.[i]?.ItemURL,
+                        insights: {
+                            artist: e.ArtistName || e.Name,
+                            track:
+                                kind === "track"
+                                    ? e.TrackName || e.Name
+                                    : undefined,
+                        },
+                        stats: [
+                            {
+                                label: "Rank that day",
+                                value: `#${fmtNumber(offset + i + 1)}`,
+                            },
+                            {
+                                label: "Plays that day",
+                                value: fmtNumber(e.Count),
+                            },
+                            {
+                                label: "Time that day",
+                                value: fmtDuration(e.TotalMs),
+                            },
+                            ...(kind === "artist" && artistTracks?.[e.Name]
+                                ? [
+                                      {
+                                          label: "Songs that day",
+                                          value: fmtNumber(
+                                              artistTracks[e.Name].length
+                                          ),
+                                      },
+                                  ]
+                                : []),
+                        ],
+                    }}
                 />
             ))}
         </>

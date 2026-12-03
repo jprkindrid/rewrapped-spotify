@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 
 import { Artwork } from "@/components/Artwork";
+import { DetailRow, type Details } from "@/components/DetailRow";
 import { QueryState } from "@/components/QueryState";
 import { RankRow, RankRowSkeleton } from "@/components/RankRow";
 import { ShareSummaryButton } from "@/components/ShareStory";
@@ -35,7 +36,7 @@ import {
     useScope,
     yearScope,
 } from "@/lib/scope";
-import type { Interval, ScoredEntry } from "@/lib/types";
+import type { Interval, MetaInfo, ScoredEntry } from "@/lib/types";
 
 export function OverviewPage() {
     const summary = useSummary(5);
@@ -175,6 +176,32 @@ function SeeAll({ tab }: { tab: "artists" | "tracks" }) {
     );
 }
 
+/** The popover behind an Overview row: the basics, plus the way into the
+ *  focus page. */
+function rowDetails(
+    e: ScoredEntry,
+    kind: "artist" | "track",
+    rank: number,
+    meta?: MetaInfo
+): Details {
+    return {
+        title: kind === "track" ? e.TrackName || e.Name : e.Name,
+        subtitle: kind === "track" ? e.ArtistName : undefined,
+        kind,
+        image: meta?.ImageURL,
+        href: meta?.ItemURL,
+        insights: {
+            artist: e.ArtistName || e.Name,
+            track: kind === "track" ? e.TrackName : undefined,
+        },
+        stats: [
+            { label: "Rank in range", value: `#${fmtNumber(rank)}` },
+            { label: "Plays in range", value: fmtNumber(e.Count) },
+            { label: "Time in range", value: fmtDuration(e.TotalMs) },
+        ],
+    };
+}
+
 function TopArtists({ entries }: { entries: ScoredEntry[] }) {
     const { sortBy } = useScope();
     const art = useArtwork("artists", entries);
@@ -190,25 +217,31 @@ function TopArtists({ entries }: { entries: ScoredEntry[] }) {
                 </h2>
                 <SeeAll tab="artists" />
             </header>
-            {/* #1 gets the spotlight. */}
-            <div className="bg-raised/60 mb-3 flex items-center gap-5 rounded-xl p-4">
-                <Artwork
-                    src={art.data?.[0]?.ImageURL}
-                    kind="artist"
-                    className="size-24 sm:size-28"
-                    alt=""
-                />
-                <div className="min-w-0">
-                    <p className="text-ink-3 text-sm">Your number one</p>
-                    <p className="display mt-1 truncate text-3xl sm:text-4xl">
-                        {first.Name}
-                    </p>
-                    <p className="text-ink-2 mt-2 text-sm">
-                        {plural(first.Count, "play")},{" "}
-                        {fmtDuration(first.TotalMs)}
-                    </p>
-                </div>
-            </div>
+            {/* #1 gets the spotlight. It opens the same popover as the
+                rows, so you can read the numbers before going further. */}
+            <ul className="mb-3">
+                <DetailRow
+                    className="bg-raised/60 flex items-center gap-5 rounded-xl p-4"
+                    details={rowDetails(first, "artist", 1, art.data?.[0])}
+                >
+                    <Artwork
+                        src={art.data?.[0]?.ImageURL}
+                        kind="artist"
+                        className="size-24 sm:size-28"
+                        alt=""
+                    />
+                    <div className="min-w-0">
+                        <p className="text-ink-3 text-sm">Your number one</p>
+                        <p className="display mt-1 truncate text-3xl sm:text-4xl">
+                            {first.Name}
+                        </p>
+                        <p className="text-ink-2 mt-2 text-sm">
+                            {plural(first.Count, "play")},{" "}
+                            {fmtDuration(first.TotalMs)}
+                        </p>
+                    </div>
+                </DetailRow>
+            </ul>
             <ul className="flex flex-col">
                 {rest.map((e, i) => (
                     <RankRow
@@ -222,7 +255,12 @@ function TopArtists({ entries }: { entries: ScoredEntry[] }) {
                         sortBy={sortBy}
                         max={max}
                         image={art.data?.[i + 1]?.ImageURL}
-                        href={art.data?.[i + 1]?.ItemURL}
+                        details={rowDetails(
+                            e,
+                            "artist",
+                            i + 2,
+                            art.data?.[i + 1]
+                        )}
                     />
                 ))}
             </ul>
@@ -259,7 +297,7 @@ function TopTracks({ entries }: { entries: ScoredEntry[] }) {
                         sortBy={sortBy}
                         max={max}
                         image={art.data?.[i]?.ImageURL}
-                        href={art.data?.[i]?.ItemURL}
+                        details={rowDetails(e, "track", i + 1, art.data?.[i])}
                     />
                 ))}
             </ul>
