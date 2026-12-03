@@ -29,3 +29,29 @@ export function peakOf(grid: number[][]) {
     const peakDay = byDay.indexOf(Math.max(...byDay));
     return { cell: best, peakHour, peakDay, byHour, byDay };
 }
+
+/** The hour of day where `focus` takes the biggest share of its own
+ *  listening compared with how `all` your listening spreads over the day.
+ *  lift 2 means that hour holds twice the share it does overall. Hours with
+ *  under 4% of the focus listening are skipped so one stray play can't win.
+ *  Null when nothing stands out (lift under 1.3). */
+export function hourLift(focus: number[][], all: number[][]) {
+    const byHour = (grid: number[][]) =>
+        Array.from({ length: 24 }, (_, h) =>
+            grid.reduce((n, row) => n + row[h], 0)
+        );
+    const f = byHour(focus);
+    const a = byHour(all);
+    const fTotal = f.reduce((x, y) => x + y, 0);
+    const aTotal = a.reduce((x, y) => x + y, 0);
+    if (!fTotal || !aTotal) return null;
+
+    let best: { hour: number; lift: number; share: number } | null = null;
+    for (let h = 0; h < 24; h++) {
+        const share = f[h] / fTotal;
+        if (share < 0.04 || !a[h]) continue;
+        const lift = share / (a[h] / aTotal);
+        if (!best || lift > best.lift) best = { hour: h, lift, share };
+    }
+    return best && best.lift >= 1.3 ? best : null;
+}

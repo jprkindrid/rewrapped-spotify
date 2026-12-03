@@ -35,6 +35,8 @@ export interface SummaryResponse {
 /** spotify.MetaInfo (untagged); returned in the same order as the request. */
 export interface MetaInfo {
     ItemURL: string;
+    /** Tracks only: the track's album on Spotify. */
+    AlbumURL?: string;
     ImageURL: string;
 }
 
@@ -150,4 +152,42 @@ export interface SessionClaims {
     guest?: boolean;
     has_password?: boolean;
     pwreset?: boolean;
+}
+
+/** focus.Totals */
+export interface FocusTotals {
+    plays: number;
+    totalMs: number;
+}
+
+/** focus.Response: one artist or track, inside the range unless noted. */
+export interface FocusResponse {
+    kind: "artist" | "track";
+    artist: string;
+    track?: string;
+    /** One of its track URIs, for artwork and the Spotify link. */
+    uri: string;
+    range: FocusTotals & {
+        /** Share of all listening time in the range, 0..1. */
+        share: number;
+        /** 0 when not played in the range. */
+        rank: number;
+        of: number;
+    };
+    /** The next three ignore the range. Days are YYYY-MM-DD, local. */
+    allTime: FocusTotals;
+    first: { day: string; track: string } | null;
+    last: { day: string; track: string } | null;
+    biggestDay: { day: string; plays: number; totalMs: number } | null;
+    /** Every month from its first play in range to its last, gaps as 0. */
+    months: { period: string; totalMs: number; share: number }[];
+    clock: ClockEntry[] | null;
+    streaks: StreaksResponse;
+    /** Artists only. */
+    albums:
+        { name: string; plays: number; totalMs: number; uri: string }[] | null;
+    topTracks: ScoredEntry[] | null;
+    /** All time: where it ranked in each year it was played. */
+    yearRanks:
+        { year: number; rank: number; plays: number; totalMs: number }[] | null;
 }

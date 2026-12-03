@@ -231,6 +231,19 @@ export function useArtistTracks(name: string | undefined) {
     });
 }
 
+/** The focus page for one artist, or one track when `track` is set. */
+export function useFocus(artist: string, track?: string) {
+    const { api, who } = useApi();
+    const { range, sortBy } = useScope();
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    return useQuery({
+        queryKey: [who, "focus", artist, track, range, sortBy, tz],
+        queryFn: () => api.focus(range, { artist, track, sortBy, tz }),
+        staleTime: STALE,
+        placeholderData: keepPreviousData,
+    });
+}
+
 /** Ranked search inside the current scope (rank shown is the scope rank). */
 export function useRankedSearch(
     query: string,

@@ -24,6 +24,7 @@ import { isSignedIn, readStoredSession } from "@/lib/session";
        /habits       when you listen, streaks
        /discovery    when you found each artist
        /on-this-day  this calendar day in every year (?day=MM-DD&year=)
+       /focus        one artist (?artist=) or track (?artist=&track=)
    Pages other than the landing are code-split (loaded on first visit). */
 
 const rootRoute = createRootRoute({
@@ -146,6 +147,19 @@ const onThisDayRoute = createRoute({
     ),
 });
 
+const focusRoute = createRoute({
+    getParentRoute: () => youRoute,
+    path: "/focus",
+    // Adds ?artist=Name, plus ?track=Title to focus on one of their songs.
+    validateSearch: (
+        s: Record<string, unknown>
+    ): { artist?: string; track?: string } => ({
+        artist: typeof s.artist === "string" && s.artist ? s.artist : undefined,
+        track: typeof s.track === "string" && s.track ? s.track : undefined,
+    }),
+    component: lazyRouteComponent(() => import("@/pages/Focus"), "FocusPage"),
+});
+
 const routeTree = rootRoute.addChildren([
     landingRoute,
     verifyRoute,
@@ -158,6 +172,7 @@ const routeTree = rootRoute.addChildren([
         habitsRoute,
         discoveryRoute,
         onThisDayRoute,
+        focusRoute,
     ]),
 ]);
 

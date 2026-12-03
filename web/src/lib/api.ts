@@ -5,6 +5,7 @@ import type {
     DiscoveryEntry,
     DiversityEntry,
     Entity,
+    FocusResponse,
     Interval,
     ListeningTimeEntry,
     MetaInfo,
@@ -315,6 +316,23 @@ export function dataApi(caller: Caller) {
             request<StreaksResponse>("POST", "/api/streaks", {
                 caller,
                 query: { ...range, tz },
+            }),
+
+        /** Everything about one artist, or one track when `track` is set.
+         *  Days are bucketed in `tz` like streaks. */
+        focus: (
+            range: Range,
+            p: { artist: string; track?: string; sortBy: SortBy; tz: string }
+        ) =>
+            request<FocusResponse>("POST", "/api/focus", {
+                caller,
+                query: {
+                    ...range,
+                    artist: p.artist,
+                    track: p.track,
+                    sort_by: p.sortBy,
+                    tz: p.tz,
+                },
             }),
 
         /** One calendar day ("MM-DD") in every year, newest first. All time;

@@ -2,6 +2,7 @@ import { useId, type ReactNode } from "react";
 import { ExternalLink, X } from "lucide-react";
 
 import { Artwork } from "@/components/Artwork";
+import { FocusLink } from "@/components/FocusLink";
 import {
     rowButtonClass,
     sheetActionClass,
@@ -19,6 +20,10 @@ export interface Details {
     /** Extra action under the stats, e.g. a link elsewhere in the app.
      *  Style it with `sheetActionClass` to match "Open in Spotify". */
     action?: ReactNode;
+    /** Adds "View full insights" as the last action, to the focus page for
+     *  this artist (or track, with `track`). The popover is for reading at
+     *  a glance; this is the way on to everything else. */
+    insights?: { artist?: string; track?: string };
 }
 
 /** A list row that opens a popover with everything the row truncates or
@@ -113,6 +118,7 @@ function DetailPopover({
     href,
     stats,
     action,
+    insights,
 }: Details & { id: string }) {
     return (
         <div
@@ -158,6 +164,9 @@ function DetailPopover({
                     Open in Spotify
                     <ExternalLink className="size-4" aria-hidden />
                 </a>
+            )}
+            {insights && (
+                <FocusLink artist={insights.artist} track={insights.track} />
             )}
         </div>
     );
