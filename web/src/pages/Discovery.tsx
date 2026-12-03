@@ -1,9 +1,15 @@
-import { useState } from "react";
-import { Search } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { useNavigate, useSearch } from "@tanstack/react-router";
+import { ExternalLink, Search } from "lucide-react";
 
 import { Artwork } from "@/components/Artwork";
-import { DetailRow, type Details } from "@/components/DetailRow";
+import { CloseButton, SelectRow } from "@/components/DetailRow";
 import { QueryState } from "@/components/QueryState";
+import {
+    rowButtonClass,
+    sheetActionClass,
+    sheetClass,
+} from "@/components/sheetStyles";
 import { Card } from "@/components/ui";
 import { cx } from "@/lib/cx";
 import {
@@ -15,14 +21,46 @@ import {
     parseDay,
     plural,
 } from "@/lib/format";
-import { useArtistLookup, useArtwork, useDiscovery } from "@/lib/queries";
+import {
+    useArtistLookup,
+    useArtistTracks,
+    useArtwork,
+    useDiscovery,
+} from "@/lib/queries";
 import { scopePhrase, useScope } from "@/lib/scope";
-import type { DiscoveryEntry } from "@/lib/types";
+import type { ArtistTrack, DiscoveryEntry } from "@/lib/types";
+import { spotifyUrl } from "@/lib/spotify";
 import { useDebounced } from "@/lib/useDebounced";
+import { useIsLarge } from "@/lib/useMediaQuery";
+
+/** The open artist lives in the URL (?artist=Name), so other pages can link
+ *  straight to it and Back closes it. Opening pushes a history entry;
+ *  closing replaces it, so Back after closing doesn't reopen it. Search-only
+ *  navigations keep the scroll position. */
+function useOpenArtist() {
+    const { artist } = useSearch({ from: "/you/discovery" });
+    const navigate = useNavigate();
+    const go = (name: string | undefined) =>
+        navigate({
+            to: "/you/discovery",
+            search: (prev) => ({ ...prev, artist: name }),
+            replace: !name,
+            resetScroll: false,
+        });
+    return {
+        artist,
+        open: (name: string) => go(name),
+        close: () => go(undefined),
+    };
+}
 
 export function DiscoveryPage() {
     const disc = useDiscovery();
     const artists = disc.data ?? [];
+    const { artist, open, close } = useOpenArtist();
+    // Large screens show the artist in the side column; smaller ones, where
+    // that column sits below the timeline, use a sheet instead.
+    const large = useIsLarge();
 
     return (
         <div className="flex flex-col gap-6">
@@ -36,13 +74,24 @@ export function DiscoveryPage() {
                         isEmpty={!artists.length}
                         skeleton={<div className="skeleton h-96" />}
                     >
-                        <Timeline artists={artists} />
+                        <Timeline
+                            artists={artists}
+                            selected={artist}
+                            onSelect={open}
+                        />
                     </QueryState>
                 </Card>
                 <div className="lg:sticky lg:top-28">
-                    <Lookup />
+                    {artist && large && (
+                        <ArtistPanel name={artist} onClose={close} />
+                    )}
+                    {/* Hidden, not unmounted, so the search survives. */}
+                    <div className={cx(artist && large && "hidden")}>
+                        <Lookup selected={artist} onSelect={open} />
+                    </div>
                 </div>
             </div>
+            {!large && <ArtistSheet name={artist} onClose={close} />}
         </div>
     );
 }
@@ -50,7 +99,15 @@ export function DiscoveryPage() {
 /** Your top artists, grouped by the year you first played them. The year
  *  stays pinned beside its artists while you scroll; each bar compares
  *  how much an artist stuck against your most-played one. */
-function Timeline({ artists }: { artists: DiscoveryEntry[] }) {
+function Timeline({
+    artists,
+    selected,
+    onSelect,
+}: {
+    artists: DiscoveryEntry[];
+    selected?: string;
+    onSelect: (name: string) => void;
+}) {
     const { scope, sortBy } = useScope();
     const scopePeriod = scopePhrase(scope);
     const value = (a: DiscoveryEntry) =>
@@ -120,13 +177,12 @@ function Timeline({ artists }: { artists: DiscoveryEntry[] }) {
                         </div>
                         <ol className="flex flex-col gap-1">
                             {list.map((a) => (
-                                <DetailRow
+                                <SelectRow
                                     key={a.name}
-                                    className="grid grid-cols-[3rem_auto_1fr_auto] items-center gap-x-3 rounded-lg px-2 py-2 transition-colors sm:grid-cols-[3.5rem_auto_1fr_auto] sm:gap-x-4"
-                                    details={artistDetails(
-                                        a,
-                                        artOf.get(a.name)
-                                    )}
+                                    className="grid grid-cols-[3rem_auto_1fr_auto] items-center gap-x-3 rounded-lg px-2 py-2 sm:grid-cols-[3.5rem_auto_1fr_auto] sm:gap-x-4"
+                                    label={`Show tracks by ${a.name}`}
+                                    selected={a.name === selected}
+                                    onSelect={() => onSelect(a.name)}
                                 >
                                     <span className="tnum text-ink-3 text-sm">
                                         {fmtMonthDay(parseDay(a.firstListen))}
@@ -174,7 +230,7 @@ function Timeline({ artists }: { artists: DiscoveryEntry[] }) {
                                                 : fmtDuration(a.totalMs)}
                                         </p>
                                     </div>
-                                </DetailRow>
+                                </SelectRow>
                             ))}
                         </ol>
                     </section>
@@ -184,7 +240,13 @@ function Timeline({ artists }: { artists: DiscoveryEntry[] }) {
     );
 }
 
-function Lookup() {
+function Lookup({
+    selected,
+    onSelect,
+}: {
+    selected?: string;
+    onSelect: (name: string) => void;
+}) {
     const { sortBy } = useScope();
     const [query, setQuery] = useState("");
     const q = useDebounced(query.trim());
@@ -236,10 +298,12 @@ function Lookup() {
                     >
                         <ul className="divide-line flex flex-col divide-y">
                             {list.map((a, i) => (
-                                <DetailRow
+                                <SelectRow
                                     key={a.name}
                                     className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-3 sm:gap-4"
-                                    details={artistDetails(a, art.data?.[i])}
+                                    label={`Show tracks by ${a.name}`}
+                                    selected={a.name === selected}
+                                    onSelect={() => onSelect(a.name)}
                                 >
                                     <Artwork
                                         src={art.data?.[i]?.ImageURL}
@@ -268,7 +332,7 @@ function Lookup() {
                                             {fmtDuration(a.totalMs)}
                                         </p>
                                     </div>
-                                </DetailRow>
+                                </SelectRow>
                             ))}
                         </ul>
                     </QueryState>
@@ -278,29 +342,190 @@ function Lookup() {
     );
 }
 
-/** What the phone popover shows for one artist in either list. */
-function artistDetails(
-    a: {
-        name: string;
-        firstListen: string;
-        firstTrack?: string;
-        count: number;
-        totalMs: number;
-    },
-    art?: { ImageURL: string; ItemURL: string }
-): Details {
-    return {
-        title: a.name,
-        kind: "artist",
-        image: art?.ImageURL,
-        href: art?.ItemURL,
-        stats: [
-            { label: "First heard", value: fmtDay(parseDay(a.firstListen)) },
-            ...(a.firstTrack
-                ? [{ label: "First track", value: a.firstTrack }]
-                : []),
-            { label: "Plays", value: fmtNumber(a.count) },
-            { label: "Time listened", value: fmtDuration(a.totalMs) },
-        ],
-    };
+/** The side column's version: a card that scrolls on its own so it fits
+ *  beside the timeline. Card's look without its padding, which ArtistDetail
+ *  brings itself so its header can stick edge to edge. */
+function ArtistPanel({ name, onClose }: { name: string; onClose: () => void }) {
+    return (
+        <section className="bg-surface ring-line max-h-[calc(100dvh-8.5rem)] overflow-y-auto rounded-2xl ring-1">
+            <ArtistDetail name={name} onClose={onClose} />
+        </section>
+    );
+}
+
+/** The phone and tablet version: the same content in a sheet. The URL
+ *  decides whether it's open, so this shows or hides the popover to match,
+ *  and clears the URL when the browser closes it (Esc, tap outside). */
+function ArtistSheet({
+    name,
+    onClose,
+}: {
+    name: string | undefined;
+    onClose: () => void;
+}) {
+    const ref = useRef<HTMLDivElement>(null);
+    // Keep showing the last artist while the sheet slides away.
+    const [last, setLast] = useState(name);
+    if (name && name !== last) setLast(name);
+    const shown = name ?? last;
+
+    useEffect(() => {
+        const el = ref.current;
+        if (!el) return;
+        const isOpen = el.matches(":popover-open");
+        if (name && !isOpen) el.showPopover();
+        if (!name && isOpen) el.hidePopover();
+
+        const onToggle = (e: Event) => {
+            if ((e as ToggleEvent).newState === "closed" && name) onClose();
+        };
+        el.addEventListener("toggle", onToggle);
+        return () => el.removeEventListener("toggle", onToggle);
+    }, [name, onClose]);
+
+    return (
+        <div
+            ref={ref}
+            popover="auto"
+            role="dialog"
+            aria-label={shown ? `Tracks by ${shown}` : undefined}
+            className={cx(sheetClass, "sm:max-w-md")}
+        >
+            {shown && <ArtistDetail name={shown} onClose={onClose} />}
+        </div>
+    );
+}
+
+/** Every track by one artist, in the order you found them. The header
+ *  sticks to the top of whatever scrolls it (the panel or the sheet), with
+ *  a solid background so tracks slide under it. */
+function ArtistDetail({
+    name,
+    onClose,
+}: {
+    name: string;
+    onClose: () => void;
+}) {
+    const res = useArtistTracks(name);
+    const tracks = res.data ?? [];
+    const first = tracks[0];
+    const plays = tracks.reduce((n, t) => n + t.count, 0);
+    const ms = tracks.reduce((n, t) => n + t.totalMs, 0);
+    // The image endpoint finds an artist's picture through one of their
+    // tracks.
+    const art = useArtwork(
+        "artists",
+        first
+            ? [
+                  {
+                      Name: name,
+                      TrackName: "",
+                      ArtistName: name,
+                      TotalMs: ms,
+                      Count: plays,
+                      URI: first.uri,
+                  },
+              ]
+            : []
+    );
+    const meta = art.data?.[0];
+
+    return (
+        <div>
+            <div className="bg-surface border-line sticky top-0 z-10 flex items-start gap-3 border-b p-5">
+                <Artwork
+                    src={meta?.ImageURL}
+                    kind="artist"
+                    className="size-16"
+                />
+                <div className="min-w-0 flex-1">
+                    <h2 className="text-lg font-semibold tracking-tight break-words">
+                        {name}
+                    </h2>
+                    {first && (
+                        <p className="text-ink-2 text-sm">
+                            First heard {fmtDay(parseDay(first.firstListen))}{" "}
+                            with {first.trackName}
+                        </p>
+                    )}
+                </div>
+                <CloseButton onClick={onClose} />
+            </div>
+            <div className="px-5 pt-4 pb-5">
+                <QueryState
+                    isPending={res.isPending}
+                    error={res.error}
+                    isEmpty={!tracks.length}
+                    emptyText={`No plays by ${name} in your history.`}
+                    skeleton={<div className="skeleton h-48" />}
+                >
+                    <p className="text-ink-3 text-sm">
+                        {plural(tracks.length, "track")} ·{" "}
+                        {plural(plays, "play")} · {fmtDuration(ms)}, in the
+                        order you found them
+                    </p>
+                    <ol className="divide-line mt-2 divide-y">
+                        {tracks.map((t) => (
+                            <li key={t.trackName}>
+                                <TrackRow track={t} />
+                            </li>
+                        ))}
+                    </ol>
+                    {meta?.ItemURL && (
+                        <a
+                            href={meta.ItemURL}
+                            target="_blank"
+                            rel="noreferrer"
+                            className={sheetActionClass}
+                        >
+                            Open in Spotify
+                            <ExternalLink className="size-4" aria-hidden />
+                        </a>
+                    )}
+                </QueryState>
+            </div>
+        </div>
+    );
+}
+
+/** One track in the artist list. With a Spotify link the whole row opens
+ *  it, and the icon in the gap says so: faint until hover on desktop, and
+ *  always visible so it reads on touch screens too. */
+function TrackRow({ track: t }: { track: ArtistTrack }) {
+    const href = spotifyUrl(t.uri);
+    const content = (
+        <>
+            <span className="tnum text-ink-3 w-24 shrink-0 text-xs">
+                {fmtDay(parseDay(t.firstListen))}
+            </span>
+            <span className="grid w-4 shrink-0 place-items-center">
+                {href && (
+                    <ExternalLink
+                        className="text-ink-3 group-hover:text-accent-ink size-3.5 opacity-50 transition group-hover:opacity-100"
+                        aria-hidden
+                    />
+                )}
+            </span>
+            <span className="min-w-0 flex-1 truncate font-medium">
+                {t.trackName}
+            </span>
+            <span className="tnum text-ink-3 shrink-0 text-xs">
+                {plural(t.count, "play")}
+            </span>
+        </>
+    );
+    const row = "-mx-2 flex items-center gap-2 rounded-lg px-2 py-2 text-sm";
+
+    if (!href) return <div className={row}>{content}</div>;
+    return (
+        <a
+            href={href}
+            target="_blank"
+            rel="noreferrer"
+            aria-label={`Open ${t.trackName} in Spotify`}
+            className={cx("group", rowButtonClass, row)}
+        >
+            {content}
+        </a>
+    );
 }

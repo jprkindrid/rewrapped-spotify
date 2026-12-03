@@ -89,6 +89,20 @@ export interface DiscoveryEntry {
     uri: string;
 }
 
+/** discovery.ArtistTrackEntry: one track by an artist, all time. */
+export interface ArtistTrack {
+    trackName: string;
+    firstListen: string; // YYYY-MM-DD
+    totalMs: number;
+    count: number;
+    uri: string;
+}
+export interface ArtistTracksResponse {
+    artist: string;
+    /** In the order they were first played. */
+    tracks: ArtistTrack[] | null;
+}
+
 export interface DiversityEntry {
     period: string;
     uniqueArtists: number;

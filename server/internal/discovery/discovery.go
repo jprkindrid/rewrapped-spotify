@@ -226,3 +226,70 @@ func SearchArtistDiscovery(data []parser.MinifiedSongData, query string, limit i
 
 	return results
 }
+
+type ArtistTrackEntry struct {
+	TrackName   string `json:"trackName"`
+	FirstListen string `json:"firstListen"`
+	TotalMs     int    `json:"totalMs"`
+	Count       int    `json:"count"`
+	URI         string `json:"uri"`
+}
+
+// ArtistTracks returns every track by artist, matched on the exact name as
+// the rest of the app groups artists, in the order they were first played,
+// across all of data.
+func ArtistTracks(data []parser.MinifiedSongData, artist string) []ArtistTrackEntry {
+	type trackStats struct {
+		first   time.Time
+		totalMs int
+		count   int
+		uri     string
+	}
+
+	statsByTrack := make(map[string]*trackStats)
+
+	for _, entry := range data {
+		if entry.ArtistName != artist {
+			continue
+		}
+
+		stats, exists := statsByTrack[entry.TrackName]
+		if !exists {
+			stats = &trackStats{first: entry.Ts, uri: entry.SpotifyTrackURI}
+			statsByTrack[entry.TrackName] = stats
+		}
+		if entry.Ts.Before(stats.first) {
+			stats.first = entry.Ts
+		}
+		stats.totalMs += entry.MsPlayed
+		stats.count++
+	}
+
+	names := make([]string, 0, len(statsByTrack))
+	for name := range statsByTrack {
+		names = append(names, name)
+	}
+	// Sort on the full timestamp, not the formatted day, so two tracks first
+	// played on the same day keep their real order.
+	sort.Slice(names, func(i, j int) bool {
+		a, b := statsByTrack[names[i]], statsByTrack[names[j]]
+		if !a.first.Equal(b.first) {
+			return a.first.Before(b.first)
+		}
+		return names[i] < names[j]
+	})
+
+	entries := make([]ArtistTrackEntry, 0, len(names))
+	for _, name := range names {
+		stats := statsByTrack[name]
+		entries = append(entries, ArtistTrackEntry{
+			TrackName:   name,
+			FirstListen: stats.first.Format("2006-01-02"),
+			TotalMs:     stats.totalMs,
+			Count:       stats.count,
+			URI:         stats.uri,
+		})
+	}
+
+	return entries
+}

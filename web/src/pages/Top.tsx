@@ -1,15 +1,16 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate, useSearch } from "@tanstack/react-router";
-import { Search, X } from "lucide-react";
+import { Link, useNavigate, useSearch } from "@tanstack/react-router";
+import { ArrowRight, Search, X } from "lucide-react";
 
 import { QueryState } from "@/components/QueryState";
 import { Artwork } from "@/components/Artwork";
 import { DetailRow } from "@/components/DetailRow";
 import { RankRow, RankRowSkeleton } from "@/components/RankRow";
+import { sheetActionClass } from "@/components/sheetStyles";
 import { Button, Card, Segmented, Spinner } from "@/components/ui";
 import { fmtDay, fmtDuration, fmtNumber, parseDay } from "@/lib/format";
 import { useArtwork, useRankedSearch, useTopList } from "@/lib/queries";
-import { scopeLabel, useScope } from "@/lib/scope";
+import { scopeLabel, useScope, type ScopeSearch } from "@/lib/scope";
 import type { Entity, ScoredEntry, SortBy } from "@/lib/types";
 import { useDebounced } from "@/lib/useDebounced";
 
@@ -174,6 +175,12 @@ function Page({
                 kind: entity === "artists" ? "artist" : "track",
                 image: art.data?.[i]?.ImageURL,
                 href: art.data?.[i]?.ItemURL,
+                action: (
+                    <DiscoveryLink
+                        artist={e.ArtistName || e.Name}
+                        isArtist={entity === "artists"}
+                    />
+                ),
                 stats: [
                     {
                         label: "Rank in range",
@@ -301,6 +308,16 @@ function ResultSection({
                                 kind: entity === "artists" ? "artist" : "track",
                                 image: art.data?.[i]?.ImageURL,
                                 href: art.data?.[i]?.ItemURL,
+                                action: (
+                                    <DiscoveryLink
+                                        artist={
+                                            r.entity === "track"
+                                                ? r.artistName
+                                                : r.name
+                                        }
+                                        isArtist={r.entity === "artist"}
+                                    />
+                                ),
                                 stats: [
                                     {
                                         label: "Rank in range",
@@ -386,5 +403,33 @@ function ResultSection({
                 </ul>
             </QueryState>
         </section>
+    );
+}
+
+/** From a popover to the artist's full track history in Discovery. Keeps
+ *  the scope (from/to/by) so the timeline there matches, but not Top's own
+ *  ?tab. */
+function DiscoveryLink({
+    artist,
+    isArtist,
+}: {
+    artist?: string;
+    isArtist: boolean;
+}) {
+    if (!artist) return null;
+    return (
+        <Link
+            to="/you/discovery"
+            search={(prev: ScopeSearch) => ({
+                from: prev.from,
+                to: prev.to,
+                by: prev.by,
+                artist,
+            })}
+            className={sheetActionClass}
+        >
+            {isArtist ? "See all their tracks" : `More by ${artist}`}
+            <ArrowRight className="size-4" aria-hidden />
+        </Link>
     );
 }

@@ -2,6 +2,11 @@ import { useId, type ReactNode } from "react";
 import { ExternalLink, X } from "lucide-react";
 
 import { Artwork } from "@/components/Artwork";
+import {
+    rowButtonClass,
+    sheetActionClass,
+    sheetClass,
+} from "@/components/sheetStyles";
 import { cx } from "@/lib/cx";
 
 export interface Details {
@@ -11,12 +16,14 @@ export interface Details {
     image?: string;
     href?: string;
     stats: { label: string; value: ReactNode }[];
+    /** Extra action under the stats, e.g. a link elsewhere in the app.
+     *  Style it with `sheetActionClass` to match "Open in Spotify". */
+    action?: ReactNode;
 }
 
 /** A list row that opens a popover with everything the row truncates or
- *  leaves out, so rows stay short. Phones get a bottom sheet, wider screens
- *  a centered card. Children must not contain links or buttons: they sit
- *  inside one. */
+ *  leaves out, so rows stay short. Children must not contain links or
+ *  buttons: they sit inside one. */
 export function DetailRow({
     className,
     details,
@@ -35,18 +42,65 @@ export function DetailRow({
                 popoverTarget={id}
                 aria-haspopup="dialog"
                 aria-label={`Details for ${details.title}`}
-                className={cx(
-                    // Raised is darker than the card in light mode and
-                    // lighter in dark mode, so hover reads as a highlight in
-                    // both; pressing goes one step further.
-                    "hover:bg-raised active:bg-line w-full cursor-pointer text-left transition-colors",
-                    className
-                )}
+                className={cx(rowButtonClass, className)}
             >
                 {children}
             </button>
             <DetailPopover id={id} {...details} />
         </li>
+    );
+}
+
+/** A list row that runs `onSelect` when clicked, for rows that open
+ *  something bigger than a popover. `selected` keeps it highlighted. */
+export function SelectRow({
+    className,
+    label,
+    selected,
+    onSelect,
+    children,
+}: {
+    className?: string;
+    label: string;
+    selected?: boolean;
+    onSelect: () => void;
+    children: ReactNode;
+}) {
+    return (
+        <li>
+            <button
+                type="button"
+                aria-label={label}
+                aria-current={selected || undefined}
+                onClick={onSelect}
+                className={cx(
+                    rowButtonClass,
+                    selected && "bg-raised",
+                    className
+                )}
+            >
+                {children}
+            </button>
+        </li>
+    );
+}
+
+/** The X in a sheet's corner. */
+export function CloseButton(props: {
+    popoverTarget?: string;
+    onClick?: () => void;
+}) {
+    return (
+        <button
+            type="button"
+            popoverTarget={props.popoverTarget}
+            popoverTargetAction={props.popoverTarget ? "hide" : undefined}
+            onClick={props.onClick}
+            aria-label="Close"
+            className="text-ink-3 hover:bg-raised hover:text-ink -m-1 grid size-8 shrink-0 cursor-pointer place-items-center rounded-md"
+        >
+            <X className="size-4" aria-hidden />
+        </button>
     );
 }
 
@@ -58,26 +112,15 @@ function DetailPopover({
     image,
     href,
     stats,
+    action,
 }: Details & { id: string }) {
     return (
-        // popover="auto": the browser shows it in the top layer, and closes it
-        // on Esc or a click outside. On phones the utility classes undo the
-        // default centered box and pin it to the bottom like a sheet; from
-        // `sm` up, inset-0 + m-auto + h-fit put it back in the middle.
         <div
             id={id}
             popover="auto"
             role="dialog"
             aria-label={title}
-            className={cx(
-                "bg-surface text-ink ring-line inset-x-3 top-auto bottom-3 m-0 max-h-[85dvh] w-auto overflow-y-auto rounded-2xl p-4 shadow-2xl ring-1",
-                "sm:inset-0 sm:m-auto sm:h-fit sm:w-full sm:max-w-sm sm:p-5",
-                // The backdrop is its own layer: fade it with the card, or the
-                // page snaps dark on open and back on close.
-                "backdrop:bg-black/0 backdrop:transition-[background-color,display,overlay] backdrop:transition-discrete backdrop:duration-200 open:backdrop:bg-black/50 starting:open:backdrop:bg-black/0",
-                // Slide up on open; transition-discrete lets `display` animate.
-                "translate-y-4 opacity-0 transition-[opacity,translate,display,overlay] transition-discrete duration-200 open:translate-y-0 open:opacity-100 starting:open:translate-y-4 starting:open:opacity-0"
-            )}
+            className={cx(sheetClass, "p-4 sm:max-w-sm sm:p-5")}
         >
             <div className="flex items-start gap-3">
                 <Artwork src={image} kind={kind} className="size-16" />
@@ -89,15 +132,7 @@ function DetailPopover({
                         </p>
                     )}
                 </div>
-                <button
-                    type="button"
-                    popoverTarget={id}
-                    popoverTargetAction="hide"
-                    aria-label="Close"
-                    className="text-ink-3 hover:bg-raised hover:text-ink -m-1 grid size-8 shrink-0 place-items-center rounded-md"
-                >
-                    <X className="size-4" aria-hidden />
-                </button>
+                <CloseButton popoverTarget={id} />
             </div>
             <dl className="divide-line mt-4 divide-y text-sm">
                 {stats.map((s) => (
@@ -112,12 +147,13 @@ function DetailPopover({
                     </div>
                 ))}
             </dl>
+            {action}
             {href && (
                 <a
                     href={href}
                     target="_blank"
                     rel="noreferrer"
-                    className="bg-raised hover:text-accent-ink mt-3 flex h-11 items-center justify-center gap-2 rounded-lg text-sm font-semibold"
+                    className={sheetActionClass}
                 >
                     Open in Spotify
                     <ExternalLink className="size-4" aria-hidden />

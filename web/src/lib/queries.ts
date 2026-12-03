@@ -182,6 +182,19 @@ export function useArtistLookup(query: string, sortBy: SortBy) {
     });
 }
 
+/** One artist's tracks in the order you found them. All time, so the
+ *  key leaves out the range. */
+export function useArtistTracks(name: string | undefined) {
+    const { api, who } = useApi();
+    return useQuery({
+        queryKey: [who, "artist-tracks", name],
+        queryFn: () => api.discoveryArtist(name!),
+        enabled: !!name,
+        staleTime: STALE,
+        select: (r) => r.tracks ?? [],
+    });
+}
+
 /** Ranked search inside the current scope (rank shown is the scope rank). */
 export function useRankedSearch(
     query: string,

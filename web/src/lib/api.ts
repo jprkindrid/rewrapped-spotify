@@ -1,4 +1,5 @@
 import type {
+    ArtistTracksResponse,
     BumpResponse,
     ClockEntry,
     DiscoveryEntry,
@@ -289,6 +290,13 @@ export function dataApi(caller: Caller) {
                 "/api/discovery/search",
                 { caller, query: { query, sort_by: sortBy } }
             ),
+
+        /** One artist's tracks in the order you found them, all time. */
+        discoveryArtist: (name: string) =>
+            request<ArtistTracksResponse>("POST", "/api/discovery/artist", {
+                caller,
+                query: { name },
+            }),
 
         diversity: (range: Range, interval: Interval) =>
             request<{ diversity: DiversityEntry[] | null }>(

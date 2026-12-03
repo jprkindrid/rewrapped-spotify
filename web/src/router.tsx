@@ -112,6 +112,10 @@ const habitsRoute = createRoute({
 const discoveryRoute = createRoute({
     getParentRoute: () => youRoute,
     path: "/discovery",
+    // Adds ?artist=Name, which opens that artist's panel.
+    validateSearch: (s: Record<string, unknown>): { artist?: string } => ({
+        artist: typeof s.artist === "string" && s.artist ? s.artist : undefined,
+    }),
     component: lazyRouteComponent(
         () => import("@/pages/Discovery"),
         "DiscoveryPage"
