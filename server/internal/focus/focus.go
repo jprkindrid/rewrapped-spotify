@@ -1,8 +1,9 @@
-// Package focus narrows the listening history to one artist or one track
-// and computes everything the focus page shows about it.
+// Package focus narrows the listening history to one artist, track or
+// album and computes everything the focus page shows about it.
 package focus
 
 import (
+	"slices"
 	"sort"
 	"time"
 
@@ -13,33 +14,92 @@ import (
 	"github.com/jprkindrid/rewrapped-spotify/internal/summary"
 )
 
-// TopTracksLimit caps the artist's track list.
+// TopTracksLimit caps the track list on artist and album pages.
 const TopTracksLimit = 10
+
+const (
+	KindArtist = "artist"
+	KindTrack  = "track"
+	KindAlbum  = "album"
+)
 
 // Target names what to focus on. Artists are matched on their exact name
 // and tracks on name plus artist, the same way the rest of the app groups
 // them, so a remaster with a different URI still counts as the same song.
+// Albums are matched on name plus any of AlbumArtists (see
+// ResolveAlbumArtists), so a compilation counts as one album.
 type Target struct {
+	// The artist the page was opened for. On album pages, the anchor.
 	Artist string
-	// Track is empty when focusing on an artist.
+	// At most one of Track and Album is set.
 	Track string
+	Album string
+	// Album pages only: every artist credited on plays of this album. Empty
+	// means just Artist.
+	AlbumArtists []string
 }
 
-func (t Target) IsTrack() bool { return t.Track != "" }
+func (t Target) Kind() string {
+	switch {
+	case t.Track != "":
+		return KindTrack
+	case t.Album != "":
+		return KindAlbum
+	default:
+		return KindArtist
+	}
+}
 
 func (t Target) matches(e parser.MinifiedSongData) bool {
-	if e.ArtistName != t.Artist {
-		return false
+	switch t.Kind() {
+	case KindTrack:
+		return e.ArtistName == t.Artist && e.TrackName == t.Track
+	case KindAlbum:
+		if e.AlbumName != t.Album {
+			return false
+		}
+		if len(t.AlbumArtists) == 0 {
+			return e.ArtistName == t.Artist
+		}
+		return slices.Contains(t.AlbumArtists, e.ArtistName)
+	default:
+		return e.ArtistName == t.Artist
 	}
-	return t.Track == "" || e.TrackName == t.Track
 }
 
-// key is how summary groups entries: artist name, or "track - artist".
+// key is the target's name in a ranking. For artists and tracks it's the
+// same key summary uses (artist, or "track - artist"), so ranks and
+// tie-breaks agree with the Top page.
 func (t Target) key() string {
-	if t.IsTrack() {
+	switch t.Kind() {
+	case KindTrack:
 		return t.Track + " - " + t.Artist
+	case KindAlbum:
+		return t.Album + " - " + t.Artist
+	default:
+		return t.Artist
 	}
-	return t.Artist
+}
+
+// keyOf is the ranking key for any play: the target's own key when the play
+// is the target (so a multi-artist album ranks as one), otherwise the
+// default grouping for the target's kind. "" means the play can't be ranked
+// as that kind (no album name, say).
+func (t Target) keyOf(e parser.MinifiedSongData) string {
+	if t.matches(e) {
+		return t.key()
+	}
+	switch t.Kind() {
+	case KindTrack:
+		return e.TrackName + " - " + e.ArtistName
+	case KindAlbum:
+		if e.AlbumName == "" {
+			return ""
+		}
+		return e.AlbumName + " - " + e.ArtistName
+	default:
+		return e.ArtistName
+	}
 }
 
 type Play struct {
@@ -90,9 +150,12 @@ type AlbumEntry struct {
 }
 
 type Response struct {
-	Kind   string `json:"kind"` // "artist" or "track"
+	Kind   string `json:"kind"` // "artist", "track" or "album"
 	Artist string `json:"artist"`
 	Track  string `json:"track,omitempty"`
+	Album  string `json:"album,omitempty"`
+	// Album pages: everyone credited on it, the anchor artist first.
+	AlbumArtists []string `json:"albumArtists,omitempty"`
 	// One of its track URIs, for artwork and the Spotify link.
 	URI string `json:"uri"`
 
@@ -117,12 +180,16 @@ type Response struct {
 // read in loc so they match the caller's calendar.
 func Generate(data []parser.MinifiedSongData, target Target, start, end time.Time, sortBy string, loc *time.Location) Response {
 	res := Response{
-		Kind:   "artist",
+		Kind:   target.Kind(),
 		Artist: target.Artist,
 		Track:  target.Track,
+		Album:  target.Album,
 	}
-	if target.IsTrack() {
-		res.Kind = "track"
+	if res.Kind == KindAlbum {
+		res.AlbumArtists = target.AlbumArtists
+		if len(res.AlbumArtists) == 0 {
+			res.AlbumArtists = []string{target.Artist}
+		}
 	}
 
 	var matched []parser.MinifiedSongData
@@ -173,13 +240,15 @@ func Generate(data []parser.MinifiedSongData, target Target, start, end time.Tim
 	res.Streaks = streaks.GenerateStreaksData(matched, start, end, loc)
 	res.YearRanks = yearRanks(data, target, sortBy, loc)
 
-	if !target.IsTrack() {
-		res.Albums = albums(matched, start, end)
+	if res.Kind != KindTrack {
 		tracks := summary.TopTracksInRange(matched, start, end, sortBy)
 		if len(tracks) > TopTracksLimit {
 			tracks = tracks[:TopTracksLimit]
 		}
 		res.TopTracks = tracks
+	}
+	if res.Kind == KindArtist {
+		res.Albums = albums(matched, start, end)
 	}
 
 	return res
@@ -194,20 +263,55 @@ func addPlay(t *Totals, e parser.MinifiedSongData) {
 	t.TotalMs += int64(e.MsPlayed)
 }
 
-func rankInRange(data []parser.MinifiedSongData, target Target, start, end time.Time, sortBy string) (rank, of int) {
-	var ranked []summary.ScoredEntry
-	if target.IsTrack() {
-		ranked = summary.TopTracksInRange(data, start, end, sortBy)
-	} else {
-		ranked = summary.TopArtistsInRange(data, start, end, sortBy)
+type score struct {
+	count   int
+	totalMs int64
+}
+
+func (s *score) add(e parser.MinifiedSongData) {
+	s.count++
+	s.totalMs += int64(e.MsPlayed)
+}
+
+// rankOf is key's rank among scores (1 + how many beat it), with the same
+// name tie-break as summary's sort. 0 when key isn't in scores.
+func rankOf(scores map[string]*score, key, sortBy string) int {
+	mine, ok := scores[key]
+	if !ok {
+		return 0
 	}
-	key := target.key()
-	for i, e := range ranked {
-		if e.Name == key {
-			return i + 1, len(ranked)
+	rank := 1
+	for k, s := range scores {
+		if k == key {
+			continue
+		}
+		a, b := int64(s.count), int64(mine.count)
+		if sortBy == constants.SortByTime {
+			a, b = s.totalMs, mine.totalMs
+		}
+		if a > b || (a == b && k < key) {
+			rank++
 		}
 	}
-	return 0, len(ranked)
+	return rank
+}
+
+func rankInRange(data []parser.MinifiedSongData, target Target, start, end time.Time, sortBy string) (rank, of int) {
+	scores := map[string]*score{}
+	for _, e := range data {
+		if e.Ts.Before(start) || e.Ts.After(end) {
+			continue
+		}
+		k := target.keyOf(e)
+		if k == "" {
+			continue
+		}
+		if scores[k] == nil {
+			scores[k] = &score{}
+		}
+		scores[k].add(e)
+	}
+	return rankOf(scores, target.key(), sortBy), len(scores)
 }
 
 func biggestDay(matched []parser.MinifiedSongData, start, end time.Time, loc *time.Location) *BiggestDay {
@@ -274,55 +378,37 @@ func months(matched []parser.MinifiedSongData, monthAll map[string]int64, start,
 }
 
 func yearRanks(data []parser.MinifiedSongData, target Target, sortBy string, loc *time.Location) []YearRank {
-	type score struct {
-		count   int
-		totalMs int64
-	}
 	byYear := map[int]map[string]*score{}
-	key := target.key()
-
 	for _, e := range data {
-		year := e.Ts.In(loc).Year()
-		k := e.ArtistName
-		if target.IsTrack() {
-			k = e.TrackName + " - " + e.ArtistName
+		k := target.keyOf(e)
+		if k == "" {
+			continue
 		}
+		year := e.Ts.In(loc).Year()
 		scores := byYear[year]
 		if scores == nil {
 			scores = map[string]*score{}
 			byYear[year] = scores
 		}
-		s := scores[k]
-		if s == nil {
-			s = &score{}
-			scores[k] = s
+		if scores[k] == nil {
+			scores[k] = &score{}
 		}
-		s.count++
-		s.totalMs += int64(e.MsPlayed)
+		scores[k].add(e)
 	}
 
+	key := target.key()
 	var out []YearRank
 	for year, scores := range byYear {
 		mine, ok := scores[key]
 		if !ok {
 			continue
 		}
-		// Rank = 1 + how many beat it, with the same name tie-break as
-		// summary's sort so the numbers agree with the Top page.
-		rank := 1
-		for k, s := range scores {
-			if k == key {
-				continue
-			}
-			a, b := int64(s.count), int64(mine.count)
-			if sortBy == constants.SortByTime {
-				a, b = s.totalMs, mine.totalMs
-			}
-			if a > b || (a == b && k < key) {
-				rank++
-			}
-		}
-		out = append(out, YearRank{Year: year, Rank: rank, Plays: mine.count, TotalMs: mine.totalMs})
+		out = append(out, YearRank{
+			Year:    year,
+			Rank:    rankOf(scores, key, sortBy),
+			Plays:   mine.count,
+			TotalMs: mine.totalMs,
+		})
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Year < out[j].Year })
 	return out

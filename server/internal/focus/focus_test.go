@@ -1,6 +1,8 @@
 package focus
 
 import (
+	"errors"
+	"slices"
 	"testing"
 	"time"
 
@@ -133,5 +135,94 @@ func TestGenerateRange(t *testing.T) {
 	}
 	if len(got.Months) != 0 || got.BiggestDay != nil {
 		t.Errorf("months = %+v biggestDay = %+v, want none", got.Months, got.BiggestDay)
+	}
+}
+
+func TestResolveAlbumArtists(t *testing.T) {
+	data := []parser.MinifiedSongData{
+		play("2023-01-01T00:00:00Z", "Queen", "q1", "Greatest Hits", 200_000),
+		play("2023-01-02T00:00:00Z", "ABBA", "ab1", "Greatest Hits", 200_000),
+		play("2023-01-03T00:00:00Z", "X", "x1", "Mix Vol. 1", 200_000),
+		play("2023-01-04T00:00:00Z", "Y", "y1", "Mix Vol. 1", 200_000),
+		play("2023-01-05T00:00:00Z", "Solo", "s1", "Solo Album", 200_000),
+	}
+	// Spotify's answer: Queen's and ABBA's hits are different albums; the
+	// mix tracks share one.
+	albums := map[string]string{
+		"spotify:track:q1":  "queen-hits",
+		"spotify:track:ab1": "abba-hits",
+		"spotify:track:x1":  "mix",
+		"spotify:track:y1":  "mix",
+	}
+	var calls int
+	lookup := func(uris []string) (map[string]string, error) {
+		calls++
+		out := map[string]string{}
+		for _, u := range uris {
+			out[u] = albums[u]
+		}
+		return out, nil
+	}
+	failing := func([]string) (map[string]string, error) {
+		calls++
+		return nil, errors.New("spotify down")
+	}
+
+	tests := []struct {
+		name      string
+		album     string
+		anchor    string
+		lookup    AlbumLookup
+		want      []string
+		wantOK    bool
+		wantCalls int
+	}{
+		{name: "one artist needs no lookup", album: "Solo Album", anchor: "Solo", lookup: lookup, want: []string{"Solo"}, wantOK: true, wantCalls: 0},
+		{name: "name clash stays apart", album: "Greatest Hits", anchor: "Queen", lookup: lookup, want: []string{"Queen"}, wantOK: true, wantCalls: 1},
+		{name: "compilation merges", album: "Mix Vol. 1", anchor: "Y", lookup: lookup, want: []string{"Y", "X"}, wantOK: true, wantCalls: 1},
+		{name: "lookup failure falls back to anchor", album: "Mix Vol. 1", anchor: "X", lookup: failing, want: []string{"X"}, wantOK: true, wantCalls: 1},
+		{name: "anchor never played it", album: "Mix Vol. 1", anchor: "Queen", lookup: lookup, want: nil, wantOK: false, wantCalls: 0},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			calls = 0
+			got, ok := ResolveAlbumArtists(data, tt.album, tt.anchor, tt.lookup)
+			if ok != tt.wantOK || !slices.Equal(got, tt.want) {
+				t.Errorf("got %v, %v; want %v, %v", got, ok, tt.want, tt.wantOK)
+			}
+			if calls != tt.wantCalls {
+				t.Errorf("lookups = %d, want %d", calls, tt.wantCalls)
+			}
+		})
+	}
+}
+
+func TestGenerateAlbum(t *testing.T) {
+	data := []parser.MinifiedSongData{
+		play("2023-01-01T00:00:00Z", "X", "x1", "Mix", 100_000),
+		play("2023-01-02T00:00:00Z", "Y", "y1", "Mix", 100_000),
+		play("2023-01-03T00:00:00Z", "Y", "y1", "Mix", 100_000),
+		play("2023-01-04T00:00:00Z", "Z", "z1", "Big", 100_000),
+		play("2023-01-05T00:00:00Z", "Z", "z2", "Big", 100_000),
+		play("2023-01-06T00:00:00Z", "Y", "y2", "Own", 100_000),
+	}
+	target := Target{Artist: "X", Album: "Mix", AlbumArtists: []string{"X", "Y"}}
+	got := Generate(data, target, allTime, future, constants.SortByCount, time.UTC)
+
+	if got.Kind != KindAlbum || got.AllTime.Plays != 3 {
+		t.Fatalf("kind %q, allTime %+v; want album with 3 plays", got.Kind, got.AllTime)
+	}
+	// Merged, Mix has 3 plays and outranks Big (2) and Own (1).
+	if got.Range.Rank != 1 || got.Range.Of != 3 {
+		t.Errorf("rank = %d of %d, want 1 of 3", got.Range.Rank, got.Range.Of)
+	}
+	if len(got.TopTracks) != 2 || got.TopTracks[0].TrackName != "y1" {
+		t.Errorf("topTracks = %+v, want y1 first of 2", got.TopTracks)
+	}
+	if got.Albums != nil {
+		t.Errorf("album pages have no albums list, got %+v", got.Albums)
+	}
+	if !slices.Equal(got.AlbumArtists, []string{"X", "Y"}) {
+		t.Errorf("albumArtists = %v", got.AlbumArtists)
 	}
 }
