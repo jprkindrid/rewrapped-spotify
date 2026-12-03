@@ -12,6 +12,9 @@ import (
 const (
 	EntityArtist = "artist"
 	EntityTrack  = "track"
+	// Albums are grouped by name plus the play's artist, so a compilation
+	// shows once per artist; the focus page merges them.
+	EntityAlbum = "album"
 )
 
 // What a track search matches against. Artist searches always match the
@@ -39,6 +42,7 @@ type RankedSearchOptions struct {
 type RankedSearchEntry struct {
 	Name         string `json:"name"`
 	TrackName    string `json:"trackName,omitempty"`
+	AlbumName    string `json:"albumName,omitempty"`
 	ArtistName   string `json:"artistName,omitempty"`
 	FirstListen  string `json:"firstListen"`
 	FirstTrack   string `json:"firstTrack,omitempty"`
@@ -54,6 +58,7 @@ type RankedSearchEntry struct {
 type rankedStats struct {
 	name         string
 	trackName    string
+	albumName    string
 	artistName   string
 	firstListen  time.Time
 	firstTrack   string
@@ -75,6 +80,8 @@ func NormalizeEntity(raw string) string {
 	switch strings.ToLower(strings.TrimSpace(raw)) {
 	case "track", "tracks":
 		return EntityTrack
+	case "album", "albums":
+		return EntityAlbum
 	default:
 		return EntityArtist
 	}
@@ -106,6 +113,10 @@ func SearchRanked(data []parser.MinifiedSongData, opts RankedSearchOptions) []Ra
 
 	for _, entry := range data {
 		key, _, name, trackName, artistName, uri := fieldsForEntity(entry, entity)
+		albumName := ""
+		if entity == EntityAlbum {
+			albumName = entry.AlbumName
+		}
 		if key == "" {
 			continue
 		}
@@ -115,6 +126,7 @@ func SearchRanked(data []parser.MinifiedSongData, opts RankedSearchOptions) []Ra
 			stats = &rankedStats{
 				name:        name,
 				trackName:   trackName,
+				albumName:   albumName,
 				artistName:  artistName,
 				firstListen: entry.Ts,
 				firstTrack:  entry.TrackName,
@@ -151,6 +163,7 @@ func SearchRanked(data []parser.MinifiedSongData, opts RankedSearchOptions) []Ra
 		entries = append(entries, RankedSearchEntry{
 			Name:         stats.name,
 			TrackName:    stats.trackName,
+			AlbumName:    stats.albumName,
 			ArtistName:   stats.artistName,
 			FirstListen:  stats.firstListen.Format("2006-01-02"),
 			FirstTrack:   firstTrack,
@@ -221,6 +234,17 @@ func SearchRanked(data []parser.MinifiedSongData, opts RankedSearchOptions) []Ra
 }
 
 func fieldsForEntity(entry parser.MinifiedSongData, entity string) (key, matchField, name, trackName, artistName, uri string) {
+	if entity == EntityAlbum {
+		if entry.AlbumName == "" {
+			return // podcasts and the like have no album to group under
+		}
+		key = strings.ToLower(entry.AlbumName + "\x00" + entry.ArtistName)
+		matchField = entry.AlbumName
+		name = entry.AlbumName
+		artistName = entry.ArtistName
+		uri = entry.SpotifyTrackURI
+		return
+	}
 	if entity == EntityTrack {
 		key = strings.ToLower(entry.TrackName + "\x00" + entry.ArtistName)
 		matchField = entry.TrackName

@@ -174,3 +174,27 @@ func TestSearchRankedFirstTrack(t *testing.T) {
 		})
 	}
 }
+
+func TestSearchRankedAlbums(t *testing.T) {
+	now := time.Date(2024, 1, 15, 0, 0, 0, 0, time.UTC)
+	data := []parser.MinifiedSongData{
+		{Ts: now, ArtistName: "Queen", TrackName: "a", AlbumName: "Greatest Hits", MsPlayed: 1000, SpotifyTrackURI: "spotify:track:1"},
+		{Ts: now, ArtistName: "Queen", TrackName: "b", AlbumName: "Greatest Hits", MsPlayed: 1000, SpotifyTrackURI: "spotify:track:2"},
+		{Ts: now, ArtistName: "ABBA", TrackName: "c", AlbumName: "Greatest Hits", MsPlayed: 1000, SpotifyTrackURI: "spotify:track:3"},
+		{Ts: now, ArtistName: "Greatest Band", TrackName: "d", AlbumName: "Debut", MsPlayed: 1000, SpotifyTrackURI: "spotify:track:4"},
+		{Ts: now, ArtistName: "Some Show", TrackName: "", AlbumName: "", MsPlayed: 1000},
+	}
+
+	results := SearchRanked(data, RankedSearchOptions{Query: "greatest", Entity: "albums", SortBy: "count"})
+
+	// One per album and artist; artist names aren't matched.
+	if len(results) != 2 {
+		t.Fatalf("expected 2 album results, got %+v", results)
+	}
+	if results[0].ArtistName != "Queen" || results[0].Count != 2 || results[0].AlbumName != "Greatest Hits" {
+		t.Errorf("expected Queen's Greatest Hits (2 plays) first, got %+v", results[0])
+	}
+	if results[0].Entity != EntityAlbum {
+		t.Errorf("entity = %q, want album", results[0].Entity)
+	}
+}
