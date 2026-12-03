@@ -103,6 +103,30 @@ export interface ArtistTracksResponse {
     tracks: ArtistTrack[] | null;
 }
 
+/** onthisday.YearEntry: listening on one calendar day of one year. */
+export interface OnThisDayYear {
+    year: number;
+    totalMs: number;
+    plays: number;
+    first: {
+        time: string; // local "15:04"
+        trackName: string;
+        artistName: string;
+        uri: string;
+    };
+    /** Every artist and track played that day, most played first. */
+    artists: ScoredEntry[];
+    tracks: ScoredEntry[];
+    /** Each artist's songs that day, most played first. */
+    artistTracks: Record<string, string[]>;
+}
+
+/** handlers.OnThisDayResponse */
+export interface OnThisDayResponse {
+    day: string; // MM-DD
+    years: OnThisDayYear[] | null;
+}
+
 export interface DiversityEntry {
     period: string;
     uniqueArtists: number;

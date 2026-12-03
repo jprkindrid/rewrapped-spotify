@@ -8,7 +8,7 @@ import { DetailRow } from "@/components/DetailRow";
 import { RankRow, RankRowSkeleton } from "@/components/RankRow";
 import { sheetActionClass } from "@/components/sheetStyles";
 import { Button, Card, Segmented, Spinner } from "@/components/ui";
-import { fmtDay, fmtDuration, fmtNumber, parseDay } from "@/lib/format";
+import { fmtDay, fmtDuration, fmtNumber, parseDay, plural } from "@/lib/format";
 import { useArtwork, useRankedSearch, useTopList } from "@/lib/queries";
 import { scopeLabel, useScope, type ScopeSearch } from "@/lib/scope";
 import type { Entity, ScoredEntry, SortBy } from "@/lib/types";
@@ -384,7 +384,7 @@ function ResultSection({
                                     title gets the row's width. */}
                                 <p className="tnum text-ink-2 mt-0.5 truncate text-xs sm:hidden">
                                     <span className="font-semibold">
-                                        {fmtNumber(r.rangeCount)} plays
+                                        {plural(r.rangeCount, "play")}
                                     </span>
                                     {" · "}
                                     {fmtDuration(r.rangeTotalMs)} in range
@@ -392,7 +392,7 @@ function ResultSection({
                             </div>
                             <div className="hidden shrink-0 text-right sm:block">
                                 <p className="tnum text-sm font-semibold">
-                                    {fmtNumber(r.rangeCount)} plays
+                                    {plural(r.rangeCount, "play")}
                                 </p>
                                 <p className="tnum text-ink-3 text-xs">
                                     {fmtDuration(r.rangeTotalMs)} in range

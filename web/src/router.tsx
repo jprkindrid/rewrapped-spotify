@@ -23,6 +23,7 @@ import { isSignedIn, readStoredSession } from "@/lib/session";
        /trends       rank changes, time, variety
        /habits       when you listen, streaks
        /discovery    when you found each artist
+       /on-this-day  this calendar day in every year (?day=MM-DD&year=)
    Pages other than the landing are code-split (loaded on first visit). */
 
 const rootRoute = createRootRoute({
@@ -122,6 +123,29 @@ const discoveryRoute = createRoute({
     ),
 });
 
+const onThisDayRoute = createRoute({
+    getParentRoute: () => youRoute,
+    path: "/on-this-day",
+    // Adds ?day=MM-DD (without it the page shows today) and ?year=YYYY,
+    // which scrolls to that year's card (set when coming from Habits).
+    validateSearch: (
+        s: Record<string, unknown>
+    ): { day?: string; year?: number } => ({
+        day:
+            typeof s.day === "string" && /^\d{2}-\d{2}$/.test(s.day)
+                ? s.day
+                : undefined,
+        year:
+            Number.isInteger(Number(s.year)) && Number(s.year) > 1900
+                ? Number(s.year)
+                : undefined,
+    }),
+    component: lazyRouteComponent(
+        () => import("@/pages/OnThisDay"),
+        "OnThisDayPage"
+    ),
+});
+
 const routeTree = rootRoute.addChildren([
     landingRoute,
     verifyRoute,
@@ -133,6 +157,7 @@ const routeTree = rootRoute.addChildren([
         trendsRoute,
         habitsRoute,
         discoveryRoute,
+        onThisDayRoute,
     ]),
 ]);
 

@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { Artwork } from "@/components/Artwork";
 import { QueryState } from "@/components/QueryState";
 import { RankRow, RankRowSkeleton } from "@/components/RankRow";
-import { ShareStoryButton } from "@/components/ShareStory";
+import { ShareSummaryButton } from "@/components/ShareStory";
 import { Card } from "@/components/ui";
 import { ChartCard } from "@/charts/ChartCard";
 import { TimeSeriesChart } from "@/charts/TimeSeriesChart";
@@ -86,7 +86,7 @@ function Hero({
             <div>
                 <div className="flex items-center justify-between gap-4">
                     <p className="text-ink-3 text-sm">{scopeLabel(scope)}</p>
-                    <ShareStoryButton />
+                    <ShareSummaryButton />
                 </div>
                 <h1 className="display mt-2 text-5xl sm:text-6xl lg:text-7xl">
                     {fmtNumber(hours)} hours of music
@@ -204,7 +204,7 @@ function TopArtists({ entries }: { entries: ScoredEntry[] }) {
                         {first.Name}
                     </p>
                     <p className="text-ink-2 mt-2 text-sm">
-                        {fmtNumber(first.Count)} plays,{" "}
+                        {plural(first.Count, "play")},{" "}
                         {fmtDuration(first.TotalMs)}
                     </p>
                 </div>

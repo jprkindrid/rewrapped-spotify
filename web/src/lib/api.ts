@@ -8,6 +8,7 @@ import type {
     Interval,
     ListeningTimeEntry,
     MetaInfo,
+    OnThisDayResponse,
     RankedSearchEntry,
     ScoredEntry,
     SortBy,
@@ -314,6 +315,14 @@ export function dataApi(caller: Caller) {
             request<StreaksResponse>("POST", "/api/streaks", {
                 caller,
                 query: { ...range, tz },
+            }),
+
+        /** One calendar day ("MM-DD") in every year, newest first. All time;
+         *  days are read in `tz` like streaks. */
+        onThisDay: (day: string, tz: string) =>
+            request<OnThisDayResponse>("POST", "/api/onthisday", {
+                caller,
+                query: { day, tz },
             }),
     };
 }

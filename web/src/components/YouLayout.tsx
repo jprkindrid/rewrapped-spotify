@@ -1,4 +1,4 @@
-import { Link, Navigate, Outlet } from "@tanstack/react-router";
+import { Link, Navigate, Outlet, useMatchRoute } from "@tanstack/react-router";
 import { Info } from "lucide-react";
 
 import { ScopeBar } from "@/components/ScopeBar";
@@ -13,10 +13,14 @@ const tabs = [
     { to: "/you/trends", label: "Trends" },
     { to: "/you/habits", label: "Habits" },
     { to: "/you/discovery", label: "Discovery" },
+    { to: "/you/on-this-day", label: "On this day" },
 ] as const;
 
 export function YouLayout() {
     const { session } = useSession();
+    // On this day compares every year, so the range filter doesn't apply.
+    const matchRoute = useMatchRoute();
+    const showScope = !matchRoute({ to: "/you/on-this-day" });
     // Signing out from inside the app: leave immediately.
     if (session.status === "signed-out") return <Navigate to="/" />;
 
@@ -28,7 +32,7 @@ export function YouLayout() {
                 <div className="mx-auto max-w-6xl px-4 sm:px-6">
                     <nav
                         aria-label="Sections"
-                        className="-mx-1 flex gap-1 overflow-x-auto overflow-y-hidden px-1 pt-1 [scrollbar-width:none]"
+                        className="-mx-1 flex [scrollbar-width:none] gap-1 overflow-x-auto overflow-y-hidden px-1 pt-1"
                     >
                         {tabs.map((t) => (
                             <Link
@@ -49,8 +53,8 @@ export function YouLayout() {
                 </div>
             </div>
             <main className="mx-auto max-w-6xl px-4 pt-6 sm:px-6">
-                <ScopeBar />
-                <div className="mt-6">
+                {showScope && <ScopeBar />}
+                <div className={showScope ? "mt-6" : undefined}>
                     <Outlet />
                 </div>
             </main>

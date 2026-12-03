@@ -8,6 +8,11 @@
 export const STORY_W = 1080;
 export const STORY_H = 1920;
 
+export interface StoryStat {
+    label: string;
+    value: string;
+}
+
 export interface StoryCardData {
     /** "2024", "All time", a date range... */
     scope: string;
@@ -15,9 +20,8 @@ export interface StoryCardData {
     topArtist: string;
     topArtists: string[];
     topTracks: string[];
-    minutes: number;
-    /** Longest run of consecutive days, or null if unknown. */
-    streakDays: number | null;
+    /** Up to two big numbers along the bottom, already formatted. */
+    stats: StoryStat[];
 }
 
 // Mirrors --font-sans in index.css. Canvas can't read Tailwind's theme, and
@@ -38,8 +42,6 @@ const C = {
 
 const PAD = 90;
 const COL2 = 570;
-
-const nf = new Intl.NumberFormat();
 
 /** Fetches an image as a bitmap the canvas can draw without being tainted.
  *  Goes through fetch() rather than an <img> so the browser can't hand back
@@ -103,16 +105,9 @@ export function drawStoryCard(
     list(ctx, "Top Songs", data.topTracks, COL2, 1290);
 
     // Stats
-    stat(ctx, "Minutes listened", nf.format(data.minutes), PAD, 1755);
-    if (data.streakDays !== null) {
-        stat(
-            ctx,
-            "Longest streak",
-            `${nf.format(data.streakDays)} ${data.streakDays === 1 ? "day" : "days"}`,
-            COL2,
-            1755
-        );
-    }
+    data.stats.slice(0, 2).forEach((s, i) => {
+        stat(ctx, s.label, s.value, i === 0 ? PAD : COL2, 1755);
+    });
 }
 
 /** A field of dots that grow toward one corner and fade out by `reach`.

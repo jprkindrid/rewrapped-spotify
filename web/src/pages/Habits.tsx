@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
 
 import { QueryState } from "@/components/QueryState";
 import { Card, Segmented } from "@/components/ui";
@@ -11,6 +12,7 @@ import {
     fmtDuration,
     fmtHour,
     fmtNumber,
+    isoDay,
     msToHours,
     plural,
 } from "@/lib/format";
@@ -158,6 +160,17 @@ function Week() {
 
 function Calendar() {
     const s = useStreaks();
+    const navigate = useNavigate();
+    // A day opens On this day for that date, scrolled to its year.
+    const openDay = (d: Date) =>
+        navigate({
+            to: "/you/on-this-day",
+            search: (prev) => ({
+                ...prev,
+                day: isoDay(d).slice(5),
+                year: d.getFullYear(),
+            }),
+        });
     const cal = s.data?.calendar ?? [];
     const days = new Map(cal.map((c) => [c.day, c.value]));
     const years = [...new Set(cal.map((c) => Number(c.day.slice(0, 4))))].sort(
@@ -198,7 +211,13 @@ function Calendar() {
                 isEmpty={!cal.length}
                 skeleton={<div className="skeleton h-36" />}
             >
-                {year && <CalendarHeatmap days={days} year={year} />}
+                {year && (
+                    <CalendarHeatmap
+                        days={days}
+                        year={year}
+                        onSelect={openDay}
+                    />
+                )}
             </QueryState>
         </ChartCard>
     );

@@ -1,4 +1,10 @@
-import { useMemo, useRef, useState, type PointerEvent } from "react";
+import {
+    useMemo,
+    useRef,
+    useState,
+    type KeyboardEvent,
+    type PointerEvent,
+} from "react";
 
 import { heat } from "./heat";
 import { TipRow, Tooltip } from "./Tooltip";
@@ -159,16 +165,27 @@ function Row({
 
 /* --------------------------------------------------------- calendar -- */
 
+/** With `onSelect`, every day is a button. The grid is one tab stop (a
+ *  "roving" tabindex): arrow keys move a week left/right or a day up/down,
+ *  Enter or Space picks the day, and the tooltip follows focus. */
 export function CalendarHeatmap({
     days,
     year,
+    onSelect,
 }: {
     /** "YYYY-MM-DD" → ms listened. */
     days: Map<string, number>;
     year: number;
+    onSelect?: (day: Date) => void;
 }) {
     const [ref, width] = useWidth<HTMLDivElement>();
     const scrollRef = useRef<HTMLDivElement>(null);
+    const svgRef = useRef<SVGSVGElement>(null);
+    // The one day that's in the tab order; null means Jan 1.
+    const [active, setActive] = useState<string | null>(null);
+    const activeDay = active?.startsWith(String(year))
+        ? active
+        : `${year}-01-01`;
     const [tip, setTip] = useState<{ day: Date; x: number; y: number } | null>(
         null
     );
@@ -222,6 +239,45 @@ export function CalendarHeatmap({
     );
     const height = 18 + 7 * (cell + gap);
 
+    const showTip = (c: { date: Date; col: number; row: number }) =>
+        setTip({
+            day: c.date,
+            x:
+                labelW +
+                c.col * (cell + gap) +
+                cell / 2 -
+                (scrollRef.current?.scrollLeft ?? 0),
+            y: 18 + c.row * (cell + gap),
+        });
+
+    const onKey = (e: KeyboardEvent, date: Date) => {
+        if (!onSelect) return;
+        if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            onSelect(date);
+            return;
+        }
+        const step = {
+            ArrowLeft: -7,
+            ArrowRight: 7,
+            ArrowUp: -1,
+            ArrowDown: 1,
+        }[e.key];
+        if (step === undefined) return;
+        e.preventDefault();
+        const next = new Date(
+            date.getFullYear(),
+            date.getMonth(),
+            date.getDate() + step
+        );
+        if (next.getFullYear() !== year) return;
+        const iso = isoDay(next);
+        setActive(iso);
+        svgRef.current
+            ?.querySelector<SVGRectElement>(`[data-day="${iso}"]`)
+            ?.focus();
+    };
+
     const level = (ms: number) =>
         ms <= 0
             ? 0
@@ -250,10 +306,12 @@ export function CalendarHeatmap({
                 >
                     {width > 0 && (
                         <svg
+                            ref={svgRef}
                             width={labelW + cols * (cell + gap)}
                             height={height}
                             className="block"
-                            role="img"
+                            // A picture, unless its days are buttons.
+                            role={onSelect ? "group" : "img"}
                             aria-label={`Daily listening in ${year}`}
                         >
                             {months.map((m) => (
@@ -277,31 +335,39 @@ export function CalendarHeatmap({
                                     {WEEKDAYS[r]}
                                 </text>
                             ))}
-                            {cells.map((c) =>
-                                c.inYear ? (
+                            {cells.map((c) => {
+                                if (!c.inYear) return null;
+                                const iso = isoDay(c.date);
+                                return (
                                     <rect
-                                        key={c.date.getTime()}
+                                        key={iso}
                                         x={labelW + c.col * (cell + gap)}
                                         y={18 + c.row * (cell + gap)}
                                         width={cell}
                                         height={cell}
                                         rx={2}
                                         fill={heat(level(c.ms))}
-                                        onPointerEnter={() =>
-                                            setTip({
-                                                day: c.date,
-                                                x:
-                                                    labelW +
-                                                    c.col * (cell + gap) +
-                                                    cell / 2 -
-                                                    (scrollRef.current
-                                                        ?.scrollLeft ?? 0),
-                                                y: 18 + c.row * (cell + gap),
-                                            })
-                                        }
+                                        onPointerEnter={() => showTip(c)}
+                                        {...(onSelect && {
+                                            "data-day": iso,
+                                            role: "button",
+                                            tabIndex:
+                                                iso === activeDay ? 0 : -1,
+                                            "aria-label": `${fmtDay(c.date)}, ${c.ms ? fmtDuration(c.ms) : "no listening"}. Open in On this day`,
+                                            className:
+                                                "hover:stroke-ink-3 focus-visible:stroke-ink cursor-pointer outline-none focus-visible:stroke-2",
+                                            onClick: () => onSelect(c.date),
+                                            onKeyDown: (e: KeyboardEvent) =>
+                                                onKey(e, c.date),
+                                            onFocus: () => {
+                                                setActive(iso);
+                                                showTip(c);
+                                            },
+                                            onBlur: () => setTip(null),
+                                        })}
                                     />
-                                ) : null
-                            )}
+                                );
+                            })}
                         </svg>
                     )}
                 </div>

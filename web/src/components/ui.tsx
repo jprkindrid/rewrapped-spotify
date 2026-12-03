@@ -2,6 +2,7 @@ import type {
     ButtonHTMLAttributes,
     InputHTMLAttributes,
     ReactNode,
+    Ref,
 } from "react";
 import { AlertCircle, LoaderCircle } from "lucide-react";
 
@@ -114,12 +115,15 @@ export function Field({ label, hint, id, className, ...rest }: FieldProps) {
 export function Card({
     className,
     children,
+    ref,
 }: {
     className?: string;
     children: ReactNode;
+    ref?: Ref<HTMLElement>;
 }) {
     return (
         <section
+            ref={ref}
             className={cx(
                 "bg-surface ring-line rounded-2xl p-5 ring-1 sm:p-6",
                 className

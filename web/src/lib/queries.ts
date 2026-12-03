@@ -7,7 +7,13 @@ import {
 import { dataApi, type Range } from "./api";
 import { fullRange, useScope } from "./scope";
 import { useCaller } from "./session";
-import type { Entity, Interval, ScoredEntry, SortBy } from "./types";
+import type {
+    Entity,
+    Interval,
+    ScoredEntry,
+    SortBy,
+    StreaksResponse,
+} from "./types";
 
 /* How this file is organised: each hook builds a stable query key from
    everything that changes the answer (who's asking, the range, the options),
@@ -157,6 +163,36 @@ export function useStreaks() {
         placeholderData: keepPreviousData,
     });
 }
+
+/** Listening on one calendar day ("MM-DD") across all years. Ignores the
+ *  scope: the point is to compare years. */
+export function useOnThisDay(day: string) {
+    const { api, who } = useApi();
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    return useQuery({
+        queryKey: [who, "onthisday", day, tz],
+        queryFn: () => api.onThisDay(day, tz),
+        staleTime: STALE,
+        placeholderData: keepPreviousData,
+        select: (r) => r.years ?? [],
+    });
+}
+
+/** "MM-DD" days with any listening, in any year. Reuses the streaks
+ *  endpoint over all time. */
+export function useListenedDays() {
+    const { api, who } = useApi();
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    return useQuery({
+        queryKey: [who, "streaks", {}, tz],
+        queryFn: () => api.streaks({}, tz),
+        staleTime: STALE,
+        select: toMonthDays,
+    });
+}
+// Module-level so TanStack Query sees a stable `select` and caches it.
+const toMonthDays = (r: StreaksResponse) =>
+    new Set((r.calendar ?? []).map((c) => c.day.slice(5)));
 
 export function useDiscovery() {
     const { api, who } = useApi();

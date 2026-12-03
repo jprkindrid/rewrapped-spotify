@@ -17,7 +17,6 @@ import {
     fmtDuration,
     fmtMonthDay,
     fmtMonthYear,
-    fmtNumber,
     parseDay,
     plural,
 } from "@/lib/format";
@@ -222,11 +221,11 @@ function Timeline({
                                         <p className="tnum text-sm font-semibold">
                                             {sortBy === "time"
                                                 ? fmtDuration(a.totalMs)
-                                                : `${fmtNumber(a.count)} plays`}
+                                                : plural(a.count, "play")}
                                         </p>
                                         <p className="tnum text-ink-3 text-xs">
                                             {sortBy === "time"
-                                                ? `${fmtNumber(a.count)} plays`
+                                                ? plural(a.count, "play")
                                                 : fmtDuration(a.totalMs)}
                                         </p>
                                     </div>
@@ -326,7 +325,7 @@ function Lookup({
                                     </div>
                                     <div className="shrink-0 text-right">
                                         <p className="tnum text-sm font-semibold">
-                                            {fmtNumber(a.count)} plays
+                                            {plural(a.count, "play")}
                                         </p>
                                         <p className="tnum text-ink-3 text-xs">
                                             {fmtDuration(a.totalMs)}

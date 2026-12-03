@@ -3,7 +3,7 @@ import { ExternalLink } from "lucide-react";
 import { Artwork } from "@/components/Artwork";
 import { DetailRow, type Details } from "@/components/DetailRow";
 import { cx } from "@/lib/cx";
-import { fmtDuration, fmtNumber } from "@/lib/format";
+import { fmtDuration, plural } from "@/lib/format";
 import type { SortBy } from "@/lib/types";
 
 /** One ranked artist or track: rank, art, name, and the metric being ranked
@@ -44,9 +44,9 @@ export function RankRow({
         "group flex items-center gap-3 rounded-2xl px-2 py-2 transition sm:gap-4";
     const value = sortBy === "time" ? totalMs : count;
     const primary =
-        sortBy === "time" ? fmtDuration(totalMs) : `${fmtNumber(count)} plays`;
+        sortBy === "time" ? fmtDuration(totalMs) : plural(count, "play");
     const secondary =
-        sortBy === "time" ? `${fmtNumber(count)} plays` : fmtDuration(totalMs);
+        sortBy === "time" ? plural(count, "play") : fmtDuration(totalMs);
 
     const content = (
         <>
