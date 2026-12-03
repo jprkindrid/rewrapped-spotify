@@ -110,8 +110,11 @@ export function useScope() {
         navigate({
             to: ".",
             search: (prev: ScopeSearch) => {
+                // replaceAll swaps the whole range (a preset replaces both
+                // ends), but keeps the sort and the page's own params, such
+                // as the focused artist or the Top tab.
                 const base: ScopeSearch = replaceAll
-                    ? { by: prev.by }
+                    ? { ...prev, from: undefined, to: undefined }
                     : { ...prev };
                 const merged = { ...base, ...next };
                 // Keep the URL tidy: no empty or default values.
