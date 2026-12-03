@@ -14,6 +14,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/jprkindrid/rewrapped-spotify/internal/cache"
 	"github.com/jprkindrid/rewrapped-spotify/internal/config"
 )
 
@@ -34,6 +35,8 @@ type SpotifyClient struct {
 	mu           sync.RWMutex
 	appToken     *CachedToken
 	HTTP         *http.Client
+	// meta caches image and link lookups by URI across all users.
+	meta *cache.TTLCache[MetaInfo]
 }
 
 var (
@@ -46,6 +49,7 @@ func Init(cfg *config.Config) error {
 		clientID:     cfg.Spotify.ClientID,
 		clientSecret: cfg.Spotify.Secret,
 		HTTP:         &http.Client{Timeout: cfg.Time.HTTPClientTimeout},
+		meta:         newMetaCache(),
 	}
 
 	return nil
