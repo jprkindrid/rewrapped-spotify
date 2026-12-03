@@ -47,7 +47,7 @@ function Section({
         <Card>
             <div
                 id={id}
-                className="grid scroll-mt-24 gap-6 md:grid-cols-[14rem_1fr]"
+                className="grid scroll-mt-24 grid-cols-1 gap-6 md:grid-cols-[14rem_minmax(0,1fr)]"
             >
                 <div>
                     <h2 className="font-semibold tracking-tight">{title}</h2>

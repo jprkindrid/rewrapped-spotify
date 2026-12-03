@@ -16,6 +16,7 @@ import { Button, Card, Notice } from "@/components/ui";
 import { authApi, uploadFiles } from "@/lib/api";
 import { cx } from "@/lib/cx";
 import { useSession } from "@/lib/session";
+import { useIsTouch } from "@/lib/useMediaQuery";
 
 type Phase =
     | { kind: "idle" }
@@ -35,6 +36,7 @@ export function UploadPage() {
     const queryClient = useQueryClient();
     const navigate = useNavigate();
     const input = useRef<HTMLInputElement>(null);
+    const touch = useIsTouch();
 
     const [files, setFiles] = useState<File[]>([]);
     const [dragging, setDragging] = useState(false);
@@ -165,7 +167,9 @@ export function UploadPage() {
                                         aria-hidden
                                     />
                                     <p className="mt-3 font-semibold">
-                                        Drop files here, or click to choose
+                                        {touch
+                                            ? "Tap to choose files"
+                                            : "Drop files here, or click to choose"}
                                     </p>
                                     <p className="text-ink-3 mt-1 text-sm">
                                         .zip or .json, several files at once
@@ -215,7 +219,7 @@ export function UploadPage() {
                                                             )
                                                         )
                                                     }
-                                                    className="text-ink-3 hover:bg-raised hover:text-danger grid size-7 place-items-center rounded-md"
+                                                    className="text-ink-3 hover:bg-raised hover:text-danger -my-1 grid size-9 shrink-0 place-items-center rounded-md sm:my-0 sm:size-7"
                                                     aria-label={`Remove ${f.name}`}
                                                 >
                                                     <Trash2

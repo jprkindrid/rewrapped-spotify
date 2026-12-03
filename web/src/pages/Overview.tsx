@@ -37,6 +37,7 @@ import {
     yearScope,
 } from "@/lib/scope";
 import type { Interval, MetaInfo, ScoredEntry } from "@/lib/types";
+import { useIsTouch } from "@/lib/useMediaQuery";
 
 export function OverviewPage() {
     const summary = useSummary(5);
@@ -81,9 +82,10 @@ function Hero({
     const span = useDataSpan();
     const year = scopeYear(scope);
     const hours = msToHours(totalMs);
+    const touch = useIsTouch();
 
     return (
-        <section className="animate-rise grid items-center gap-8 pt-2 md:grid-cols-[1fr_auto] md:gap-12">
+        <section className="animate-rise grid grid-cols-1 items-center gap-8 pt-2 md:grid-cols-[minmax(0,1fr)_auto] md:gap-12">
             <div>
                 <div className="flex items-center justify-between gap-4">
                     <p className="text-ink-3 text-sm">{scopeLabel(scope)}</p>
@@ -108,7 +110,7 @@ function Hero({
                         }
                         caption={{
                             title: `${span.data.years.length} years`,
-                            sub: "Click a groove",
+                            sub: touch ? "Tap a groove" : "Click a groove",
                         }}
                     />
                 </div>

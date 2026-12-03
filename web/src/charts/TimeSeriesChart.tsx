@@ -176,8 +176,16 @@ export function TimeSeriesChart({
                             width={innerW}
                             height={innerH}
                             fill="transparent"
+                            // Touch: a tap picks a point and a sideways drag
+                            // scrubs (pan-y leaves vertical swipes to the
+                            // page). Lifting the finger fires pointerleave,
+                            // so the readout stays until the next tap.
+                            style={{ touchAction: "pan-y" }}
+                            onPointerDown={onMove}
                             onPointerMove={onMove}
-                            onPointerLeave={() => setHover(null)}
+                            onPointerLeave={(e) =>
+                                e.pointerType !== "touch" && setHover(null)
+                            }
                         />
                     </g>
                 </svg>

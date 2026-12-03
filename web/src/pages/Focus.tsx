@@ -107,7 +107,7 @@ function Focus({ target }: { target: Target }) {
                                 <When f={f} />
                                 <Days f={f} />
                                 {f.kind === "artist" && (
-                                    <div className="grid gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+                                    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
                                         <TopTracks f={f} />
                                         <Albums f={f} />
                                     </div>
@@ -469,7 +469,7 @@ function Days({ f }: { f: FocusResponse }) {
             subtitle={`${plural(inYear, "day")} with ${pronoun(f)} in ${year} · longest run ${plural(f.streaks.longestStreak, "day")}`}
             actions={
                 years.length > 1 && (
-                    <div className="max-w-full overflow-x-auto">
+                    <div className="max-w-full overflow-x-auto sm:max-w-80">
                         <Segmented
                             size="sm"
                             label="Year"
@@ -596,11 +596,11 @@ function Albums({ f }: { f: FocusResponse }) {
             <h2 className="mb-4 text-lg font-semibold tracking-tight">
                 Albums
             </h2>
-            <ul className="flex flex-col gap-1">
+            <ul className="-mx-2 flex flex-col gap-1">
                 {albums.map((a, i) => (
                     <DetailRow
                         key={a.name}
-                        className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-1.5"
+                        className="flex items-center gap-3 rounded-lg px-2 py-1.5"
                         details={{
                             title: a.name || "Unknown album",
                             subtitle: f.artist,

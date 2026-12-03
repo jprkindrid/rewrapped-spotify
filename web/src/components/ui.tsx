@@ -50,18 +50,25 @@ export function Segmented<T extends string>({
     onChange,
     label,
     size = "md",
+    className,
 }: {
     value: T;
     options: { value: T; label: ReactNode }[];
     onChange: (v: T) => void;
     label: string;
     size?: "sm" | "md";
+    className?: string;
 }) {
     return (
         <div
             role="radiogroup"
             aria-label={label}
-            className="bg-raised inline-flex rounded-lg p-0.5"
+            // w-fit: as a grid or block child it would otherwise stretch to the
+            // full width with its options bunched on the left.
+            className={cx(
+                "bg-raised inline-flex w-fit rounded-lg p-0.5",
+                className
+            )}
         >
             {options.map((o) => {
                 const active = o.value === value;
@@ -73,9 +80,9 @@ export function Segmented<T extends string>({
                         aria-checked={active}
                         onClick={() => onChange(o.value)}
                         className={cx(
-                            "rounded-md font-medium whitespace-nowrap transition-colors",
+                            "rounded-md font-medium whitespace-nowrap transition active:scale-[0.97]",
                             size === "sm"
-                                ? "px-3 py-1 text-xs"
+                                ? "px-3 py-1.5 text-xs sm:py-1"
                                 : "px-4 py-2 text-sm",
                             active
                                 ? "bg-surface text-ink ring-line shadow-sm ring-1"
@@ -154,7 +161,7 @@ export function Notice({
             {tone === "error" && (
                 <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
             )}
-            <div>{children}</div>
+            <div className="min-w-0 break-words">{children}</div>
         </div>
     );
 }

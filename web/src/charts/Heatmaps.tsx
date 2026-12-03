@@ -1,4 +1,5 @@
 import {
+    useLayoutEffect,
     useMemo,
     useRef,
     useState,
@@ -77,7 +78,9 @@ export function WeekHeatmap({ grid }: { grid: number[][] }) {
                 ref={ref}
                 data-heat-root
                 className="relative"
-                onPointerLeave={() => setTip(null)}
+                onPointerLeave={(e) =>
+                    e.pointerType !== "touch" && setTip(null)
+                }
             >
                 <div
                     className="grid gap-[2px]"
@@ -239,6 +242,20 @@ export function CalendarHeatmap({
     );
     const height = 18 + 7 * (cell + gap);
 
+    // When the year is wider than the screen, open scrolled so the latest
+    // day with listening sits at the right edge, not on January. Keyed on
+    // plain numbers so a parent re-render doesn't undo your own scrolling.
+    const lastCol = cells.reduce(
+        (m, c) => (c.inYear && c.ms > 0 ? Math.max(m, c.col) : m),
+        0
+    );
+    useLayoutEffect(() => {
+        const el = scrollRef.current;
+        if (!el || width === 0) return;
+        const right = labelW + (lastCol + 2) * (cell + gap);
+        el.scrollLeft = Math.max(0, right - el.clientWidth);
+    }, [year, lastCol, cell, width]);
+
     const showTip = (c: { date: Date; col: number; row: number }) =>
         setTip({
             day: c.date,
@@ -297,7 +314,9 @@ export function CalendarHeatmap({
             <div
                 ref={ref}
                 className="relative"
-                onPointerLeave={() => setTip(null)}
+                onPointerLeave={(e) =>
+                    e.pointerType !== "touch" && setTip(null)
+                }
             >
                 <div
                     ref={scrollRef}

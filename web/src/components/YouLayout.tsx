@@ -1,4 +1,11 @@
-import { Link, Navigate, Outlet, useMatchRoute } from "@tanstack/react-router";
+import { useEffect, useRef } from "react";
+import {
+    Link,
+    Navigate,
+    Outlet,
+    useLocation,
+    useMatchRoute,
+} from "@tanstack/react-router";
 import { Info } from "lucide-react";
 
 import { ScopeBar } from "@/components/ScopeBar";
@@ -21,6 +28,25 @@ export function YouLayout() {
     // On this day compares every year, so the range filter doesn't apply.
     const matchRoute = useMatchRoute();
     const showScope = !matchRoute({ to: "/you/on-this-day" });
+    const nav = useRef<HTMLElement>(null);
+    const pathname = useLocation({ select: (l) => l.pathname });
+
+    // On a phone the tabs scroll sideways and the later ones start off
+    // screen: bring the current one into view (horizontally only, so the
+    // page itself never jumps).
+    useEffect(() => {
+        const el = nav.current;
+        const tab = el?.querySelector<HTMLElement>('[data-status="active"]');
+        if (!el || !tab) return;
+        const box = el.getBoundingClientRect();
+        const t = tab.getBoundingClientRect();
+        if (t.left >= box.left && t.right <= box.right) return;
+        el.scrollTo({
+            left: el.scrollLeft + t.left - box.left - (box.width - t.width) / 2,
+            behavior: "smooth",
+        });
+    }, [pathname]);
+
     // Signing out from inside the app: leave immediately.
     if (session.status === "signed-out") return <Navigate to="/" />;
 
@@ -30,9 +56,13 @@ export function YouLayout() {
             <SiteHeader />
             <div className="border-line bg-page/85 sticky top-0 z-20 border-b backdrop-blur-md">
                 <div className="mx-auto max-w-6xl px-4 sm:px-6">
+                    {/* Below sm the row scrolls; the faded right edge says
+                        there's more. The extra right padding lets the last
+                        tab scroll clear of the fade. */}
                     <nav
+                        ref={nav}
                         aria-label="Sections"
-                        className="-mx-1 flex [scrollbar-width:none] gap-1 overflow-x-auto overflow-y-hidden px-1 pt-1"
+                        className="-mx-1 flex [scrollbar-width:none] gap-1 overflow-x-auto overflow-y-hidden [mask-image:linear-gradient(to_right,black_calc(100%-1.5rem),transparent)] pt-1 pr-6 pl-1 sm:[mask-image:none] sm:pr-1"
                     >
                         {tabs.map((t) => (
                             <Link

@@ -23,7 +23,7 @@ const baseClassNames = {
         "relative rounded-md transition-colors hover:bg-raised has-focus-visible:outline-2 has-focus-visible:outline-accent",
     // The real <select> sits invisibly on top of its label.
     dropdown:
-        "absolute inset-0 cursor-pointer opacity-0 [&>option]:bg-surface [&>option]:text-ink",
+        "absolute inset-0 cursor-pointer text-base opacity-0 [&>option]:bg-surface [&>option]:text-ink",
     month_grid: "border-collapse",
     weekdays: "flex",
     weekday: "w-9 text-center text-xs font-medium text-ink-3",

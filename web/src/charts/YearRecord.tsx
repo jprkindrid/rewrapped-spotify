@@ -56,7 +56,9 @@ export function YearRecord({
                 className="block h-auto w-full"
                 role="img"
                 aria-label={`Hours listened per year, ${years[0]?.year} to ${years[years.length - 1]?.year}`}
-                onPointerLeave={() => setHover(null)}
+                onPointerLeave={(e) =>
+                    e.pointerType !== "touch" && setHover(null)
+                }
             >
                 {/* the disc */}
                 <circle cx={c} cy={c} r={outer} fill="var(--raised)" />

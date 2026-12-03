@@ -112,7 +112,7 @@ export function StoryShareButton({
                         popoverTarget={id}
                         popoverTargetAction="hide"
                         aria-label="Close"
-                        className="text-ink-3 hover:bg-raised hover:text-ink -m-1 grid size-8 cursor-pointer place-items-center rounded-md"
+                        className="text-ink-3 hover:bg-raised hover:text-ink -m-2 grid size-10 cursor-pointer place-items-center rounded-md sm:-m-1 sm:size-8"
                     >
                         <X className="size-4" aria-hidden />
                     </button>

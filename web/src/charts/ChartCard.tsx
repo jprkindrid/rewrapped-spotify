@@ -26,7 +26,7 @@ export function ChartCard({
                 subtitle that changes length re-flows its text instead of
                 bumping the buttons to another line. On phones the controls
                 always sit under the text. */}
-            <header className="mb-5 grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
+            <header className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
                 <div className="min-w-0">
                     <h2 className="text-lg font-semibold tracking-tight">
                         {title}

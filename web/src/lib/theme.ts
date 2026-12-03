@@ -7,6 +7,10 @@ const media = () => matchMedia("(prefers-color-scheme: dark)");
 function apply(choice: ThemeChoice) {
     const dark = choice === "dark" || (choice === "system" && media().matches);
     document.documentElement.dataset.theme = dark ? "dark" : "light";
+    // The phone's browser bar takes this color; match --page.
+    document
+        .querySelector('meta[name="theme-color"]')
+        ?.setAttribute("content", dark ? "#0e100e" : "#f6f5f1");
 }
 
 export function useTheme() {

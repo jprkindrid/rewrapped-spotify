@@ -16,6 +16,7 @@ import {
     useScope,
     yearScope,
 } from "@/lib/scope";
+import { useIsTouch } from "@/lib/useMediaQuery";
 
 /** The one filter for everything: which slice of your history, and whether
  *  "top" means most plays or most time. Lives in the URL. */
@@ -35,7 +36,7 @@ export function ScopeBar() {
 
     const chip = (active: boolean) =>
         cx(
-            "shrink-0 rounded-lg px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors",
+            "shrink-0 rounded-lg px-3 py-2 text-sm font-medium whitespace-nowrap transition active:scale-[0.97]",
             active
                 ? "bg-ink text-page"
                 : "text-ink-2 hover:bg-raised hover:text-ink"
@@ -46,9 +47,9 @@ export function ScopeBar() {
 
     return (
         <div className="flex flex-col gap-3">
-            <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
                 <div
-                    className="flex min-w-0 flex-wrap items-center gap-1"
+                    className="flex min-w-0 flex-wrap items-center justify-center gap-1 sm:justify-start"
                     role="group"
                     aria-label="Time range"
                 >
@@ -130,6 +131,7 @@ export function ScopeBar() {
                     </button>
                 </div>
                 <Segmented
+                    className="justify-self-center sm:justify-self-auto"
                     label="Rank by"
                     value={sortBy}
                     onChange={(by) => setScope({ by })}
@@ -162,6 +164,7 @@ function CustomRange({
 }) {
     const { scope, setScope } = useScope();
     const [ref, width] = useWidth<HTMLDivElement>();
+    const touch = useIsTouch();
     const [range, setRange] = useState<DateRange | undefined>(() =>
         scope.from || scope.to
             ? {
@@ -229,8 +232,8 @@ function CustomRange({
                     </div>
                 </dl>
                 <p className="text-ink-3 text-xs">
-                    Click a start day, then an end day. Apply with only a start
-                    for everything since then.
+                    {touch ? "Tap" : "Click"} a start day, then an end day.
+                    Apply with only a start for everything since then.
                 </p>
                 <div className="flex gap-2">
                     <Button variant="primary" size="sm" onClick={apply}>

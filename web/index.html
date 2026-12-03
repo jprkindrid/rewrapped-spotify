@@ -4,6 +4,7 @@
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <title>ReWrapped</title>
+        <meta name="theme-color" content="#0e100e" />
         <meta
             name="description"
             content="Your whole Spotify listening history, on the record."
@@ -17,6 +18,10 @@
                     (t !== "light" &&
                         matchMedia("(prefers-color-scheme: dark)").matches);
                 document.documentElement.dataset.theme = dark ? "dark" : "light";
+                // Browser bar color on phones; matches --page.
+                document
+                    .querySelector('meta[name="theme-color"]')
+                    .setAttribute("content", dark ? "#0e100e" : "#f6f5f1");
             })();
         </script>
         <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
@@ -24,7 +29,6 @@
         <link rel="icon" href="/favicon.ico" sizes="any" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         <link rel="manifest" href="/site.webmanifest" />
-        <meta name="theme-color" content="#0e100e" />
     </head>
     <body>
         <div id="root"></div>

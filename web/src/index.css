@@ -115,6 +115,23 @@
         background: var(--page);
         color: var(--ink);
         -webkit-font-smoothing: antialiased;
+        /* No gray box flashing over rounded controls on tap; buttons and
+           rows have their own pressed states. */
+        -webkit-tap-highlight-color: transparent;
+    }
+    /* iOS zooms the page into any focused control under 16px and doesn't
+       zoom back out. Inputs are already 16px; this catches selects. */
+    @supports (-webkit-touch-callout: none) {
+        select {
+            font-size: max(16px, 1em);
+        }
+    }
+    /* While a sheet is open on a touch screen, the page behind it stays
+       put instead of scrolling under your finger. */
+    @media (pointer: coarse) {
+        html:has(:popover-open) {
+            overflow: hidden;
+        }
     }
     body {
         min-height: 100dvh;

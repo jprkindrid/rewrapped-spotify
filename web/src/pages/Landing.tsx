@@ -9,6 +9,7 @@ import { Button, Card, Field, Notice } from "@/components/ui";
 import { YearRecord, type YearGroove } from "@/charts/YearRecord";
 import { DEMO_KEY, authApi } from "@/lib/api";
 import { useSession } from "@/lib/session";
+import { useIsTouch } from "@/lib/useMediaQuery";
 
 /** Illustrative only, and labelled as such on the page. */
 const EXAMPLE_YEARS: YearGroove[] = [
@@ -31,6 +32,7 @@ const EXAMPLE_YEARS: YearGroove[] = [
 type Panel = "record" | "signin" | "register" | "link" | "reset" | "sent";
 
 export function Landing() {
+    const touch = useIsTouch();
     const { session, signIn, startDemo, signOut } = useSession();
     const navigate = useNavigate();
     const signedIn = session.status !== "signed-out";
@@ -57,7 +59,7 @@ export function Landing() {
             <SiteHeader />
 
             <main className="mx-auto max-w-6xl px-4 sm:px-6">
-                <section className="grid items-center gap-12 pt-8 pb-20 lg:min-h-[calc(100dvh-4rem)] lg:grid-cols-[1.1fr_1fr] lg:gap-16 lg:pt-0">
+                <section className="grid grid-cols-1 items-center gap-12 pt-8 pb-20 lg:min-h-[calc(100dvh-4rem)] lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-16 lg:pt-0">
                     <div className="animate-rise">
                         <h1 className="display text-[clamp(3rem,7.5vw,5.75rem)]">
                             Every play, not just this year’s
@@ -159,7 +161,7 @@ export function Landing() {
                                 <figcaption className="text-ink-3 mt-4 text-center text-sm">
                                     Example: ten years of listening, one groove
                                     per year, the first year on the outside.
-                                    Point at a groove.
+                                    {touch ? "Tap" : "Point at"} a groove.
                                 </figcaption>
                             </figure>
                         ) : (
@@ -470,7 +472,7 @@ function HowItWorks() {
             <h2 id="how" className="text-2xl font-semibold tracking-tight">
                 How it works
             </h2>
-            <ol className="mt-8 grid gap-8 md:grid-cols-3">
+            <ol className="mt-8 grid grid-cols-1 gap-8 md:grid-cols-3">
                 {steps.map((s, i) => (
                     <li key={s.title}>
                         <span className="tnum text-accent-ink text-sm font-semibold">

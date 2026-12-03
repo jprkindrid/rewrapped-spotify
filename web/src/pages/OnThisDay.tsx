@@ -74,7 +74,7 @@ function DayHeading({
 
     return (
         <>
-            <h1 className="display mt-2 text-5xl sm:text-6xl lg:text-7xl">
+            <h1 className="display mt-2 text-4xl sm:text-6xl lg:text-7xl">
                 <button
                     type="button"
                     popoverTarget={id}
@@ -103,7 +103,7 @@ function DayHeading({
                         popoverTarget={id}
                         popoverTargetAction="hide"
                         aria-label="Close"
-                        className="text-ink-3 hover:bg-raised hover:text-ink -m-1 grid size-8 cursor-pointer place-items-center rounded-md"
+                        className="text-ink-3 hover:bg-raised hover:text-ink -m-2 grid size-10 cursor-pointer place-items-center rounded-md sm:-m-1 sm:size-8"
                     >
                         <X className="size-4" aria-hidden />
                     </button>
@@ -152,6 +152,7 @@ export function OnThisDayPage() {
                 year: undefined,
             }),
             replace: true,
+            resetScroll: false,
         });
 
     const count = years.data?.length ?? 0;
@@ -175,7 +176,7 @@ export function OnThisDayPage() {
                               : `You listened on this date in ${plural(count, "year")}.`}
                     </p>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center justify-center gap-2 sm:justify-start">
                     <Button
                         size="sm"
                         aria-label="Previous day"
@@ -321,7 +322,7 @@ function YearCard({
                 </p>
             )}
 
-            <div className="mt-5 grid gap-6 md:grid-cols-2">
+            <div className="mt-5 grid grid-cols-1 gap-6 md:grid-cols-2">
                 <RankList
                     // Reset "Show all" when the day changes.
                     key={`${day}-tracks`}

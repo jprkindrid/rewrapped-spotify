@@ -1,4 +1,9 @@
-import { useMemo, useState, type CSSProperties } from "react";
+import {
+    useMemo,
+    useState,
+    type CSSProperties,
+    type PointerEvent,
+} from "react";
 import { Pin, X } from "lucide-react";
 
 import { linear, thinIndices } from "./scale";
@@ -7,6 +12,7 @@ import { useWidth } from "./useSize";
 import { cx } from "@/lib/cx";
 import { fmtPeriod, parsePeriod, plural } from "@/lib/format";
 import type { BumpEntry } from "@/lib/types";
+import { useIsTouch } from "@/lib/useMediaQuery";
 
 const COLORS = Array.from({ length: 10 }, (_, i) => `var(--c${i + 1})`);
 const RANKS = 10;
@@ -35,6 +41,7 @@ export function BumpChart({
     const [pins, setPins] = useState<Set<string>>(new Set());
     const [hover, setHover] = useState<string | null>(null);
     const [tip, setTip] = useState<{ x: number; y: number } | null>(null);
+    const touch = useIsTouch();
 
     const { periods, lines } = useMemo(() => buildLines(entries), [entries]);
 
@@ -52,6 +59,11 @@ export function BumpChart({
     const innerH = height - M.top - M.bottom;
     const x = linear([0, Math.max(1, periods.length - 1)], [0, innerW]);
     const y = linear([1, RANKS], [0, innerH]);
+
+    const placeTip = (e: PointerEvent<SVGGElement>) => {
+        const r = e.currentTarget.ownerSVGElement!.getBoundingClientRect();
+        setTip({ x: e.clientX - r.left, y: e.clientY - r.top });
+    };
 
     // Pins left over from another range are ignored.
     const livePins = new Set(
@@ -77,7 +89,7 @@ export function BumpChart({
     );
 
     return (
-        <div className="grid gap-6 lg:grid-cols-[1fr_15rem]">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_15rem]">
             <div ref={ref} className="relative min-w-0" style={{ height }}>
                 {width > 0 && (
                     <svg
@@ -85,7 +97,10 @@ export function BumpChart({
                         height={height}
                         role="img"
                         aria-label={`Top ${RANKS} rankings across ${periods.length} periods`}
-                        onPointerLeave={() => {
+                        onPointerLeave={(e) => {
+                            // A lifted finger "leaves" too; keep the tapped
+                            // line's readout until the next tap.
+                            if (e.pointerType === "touch") return;
                             setHover(null);
                             setTip(null);
                         }}
@@ -134,15 +149,18 @@ export function BumpChart({
                                         className="cursor-pointer transition-opacity"
                                         opacity={faded ? 0.15 : 1}
                                         onPointerEnter={() => setHover(l.name)}
-                                        onPointerMove={(e) => {
-                                            const r =
-                                                e.currentTarget.ownerSVGElement!.getBoundingClientRect();
-                                            setTip({
-                                                x: e.clientX - r.left,
-                                                y: e.clientY - r.top,
-                                            });
+                                        onPointerDown={placeTip}
+                                        onPointerMove={placeTip}
+                                        onClick={() => {
+                                            // On touch there's no hover to
+                                            // end, so unpinning also clears
+                                            // the highlight and readout.
+                                            if (touch && livePins.has(l.name)) {
+                                                setHover(null);
+                                                setTip(null);
+                                            }
+                                            togglePin(l.name);
                                         }}
-                                        onClick={() => togglePin(l.name)}
                                     >
                                         {segments(l.points).map((s, k) => {
                                             const d = s
@@ -225,9 +243,8 @@ export function BumpChart({
                             )}
                         />
                         <div className="mt-1 opacity-60">
-                            {livePins.has(hovered.name)
-                                ? "Click to unpin"
-                                : "Click to pin"}
+                            {touch ? "Tap" : "Click"} to{" "}
+                            {livePins.has(hovered.name) ? "unpin" : "pin"}
                         </div>
                     </Tooltip>
                 )}
@@ -235,8 +252,8 @@ export function BumpChart({
 
             <div className="min-w-0">
                 <p className="text-ink-3 mb-2 flex items-center gap-2 text-xs">
-                    <Pin className="size-4" aria-hidden /> Click to pin and
-                    compare
+                    <Pin className="size-4" aria-hidden />{" "}
+                    {touch ? "Tap" : "Click"} to pin and compare
                     {livePins.size > 0 && (
                         <button
                             type="button"

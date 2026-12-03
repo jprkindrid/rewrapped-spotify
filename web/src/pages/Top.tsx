@@ -24,17 +24,19 @@ export function TopPage() {
 
     return (
         <div className="flex flex-col gap-5">
-            <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
                 <div className="min-w-0">
                     <p className="text-ink-3 text-sm">{scopeLabel(scope)}</p>
                     <h1 className="display mt-2 text-5xl">Your top {tab}</h1>
                 </div>
                 <Segmented
+                    className="justify-self-center sm:justify-self-auto"
                     label="Show"
                     value={tab}
                     onChange={(t) =>
                         navigate({
                             to: "/you/top",
+                            resetScroll: false,
                             search: (prev) => ({
                                 ...prev,
                                 tab: t === "artists" ? undefined : t,
@@ -55,6 +57,10 @@ export function TopPage() {
                 />
                 <input
                     type="search"
+                    enterKeyHint="search"
+                    autoCapitalize="off"
+                    autoCorrect="off"
+                    spellCheck={false}
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder={`Find any ${tab === "artists" ? "artist" : "track"} and see where it ranks`}
@@ -65,7 +71,7 @@ export function TopPage() {
                     <button
                         type="button"
                         onClick={() => setQuery("")}
-                        className="text-ink-3 hover:bg-raised hover:text-ink absolute top-1/2 right-3 grid size-7 -translate-y-1/2 place-items-center rounded-md"
+                        className="text-ink-3 hover:bg-raised hover:text-ink absolute top-1/2 right-1.5 grid size-9 -translate-y-1/2 place-items-center rounded-md sm:right-3 sm:size-7"
                         aria-label="Clear search"
                     >
                         <X className="size-4" aria-hidden />

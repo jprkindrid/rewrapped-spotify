@@ -18,7 +18,7 @@ export const rowButtonClass =
  *  pin it to the bottom; from `sm` up, inset-0 + m-auto + h-fit put it back
  *  in the middle. */
 export const sheetClass = cx(
-    "bg-surface text-ink ring-line inset-x-3 top-auto bottom-3 m-0 max-h-[85dvh] w-auto overflow-y-auto rounded-2xl shadow-2xl ring-1",
+    "bg-surface text-ink ring-line inset-x-3 top-auto bottom-3 m-0 max-h-[85dvh] w-auto overflow-y-auto overscroll-contain rounded-2xl shadow-2xl ring-1",
     "sm:inset-0 sm:m-auto sm:h-fit sm:w-full",
     // The backdrop is its own layer: fade it with the card, or the page
     // snaps dark on open and back on close.

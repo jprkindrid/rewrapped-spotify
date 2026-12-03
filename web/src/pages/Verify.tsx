@@ -49,7 +49,7 @@ export function VerifyPage() {
     return (
         <div className="min-h-dvh">
             <SiteHeader />
-            <main className="mx-auto grid max-w-md place-items-center px-4 pt-16">
+            <main className="mx-auto grid max-w-md grid-cols-1 place-items-center px-4 pt-16">
                 <Card className="w-full p-8 text-center">
                     {state.kind === "working" && (
                         <Spinner label="Checking your link…" />
@@ -67,7 +67,7 @@ export function VerifyPage() {
                                 Your guest session is now an account. Sign in
                                 later with an emailed link, or set a password.
                             </p>
-                            <div className="mt-6 flex justify-center gap-2">
+                            <div className="mt-6 flex flex-wrap justify-center gap-2">
                                 <Link
                                     to="/you"
                                     className={buttonClass("primary")}

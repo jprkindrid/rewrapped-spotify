@@ -109,6 +109,8 @@ export function useScope() {
     const setScope = (next: Partial<ScopeSearch>, replaceAll = false) =>
         navigate({
             to: ".",
+            // The page re-renders in place; don't jump to the top.
+            resetScroll: false,
             search: (prev: ScopeSearch) => {
                 // replaceAll swaps the whole range (a preset replaces both
                 // ends), but keeps the sort and the page's own params, such

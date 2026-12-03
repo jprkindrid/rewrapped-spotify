@@ -56,6 +56,10 @@ export function FocusSearch() {
             />
             <input
                 type="search"
+                enterKeyHint="search"
+                autoCapitalize="off"
+                autoCorrect="off"
+                spellCheck={false}
                 value={query}
                 onChange={(e) => {
                     setQuery(e.target.value);
@@ -72,7 +76,7 @@ export function FocusSearch() {
                 <button
                     type="button"
                     onClick={done}
-                    className="text-ink-3 hover:bg-raised hover:text-ink absolute top-1/2 right-3 grid size-7 -translate-y-1/2 place-items-center rounded-md"
+                    className="text-ink-3 hover:bg-raised hover:text-ink absolute top-1/2 right-1.5 grid size-9 -translate-y-1/2 place-items-center rounded-md sm:right-3 sm:size-7"
                     aria-label="Clear search"
                 >
                     <X className="size-4" aria-hidden />

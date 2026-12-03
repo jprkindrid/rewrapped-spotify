@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Monitor } from "lucide-react";
 
 import { QueryState } from "@/components/QueryState";
 import { Segmented } from "@/components/ui";
@@ -174,6 +175,13 @@ function RankChanges({ initial }: { initial: "monthly" | "yearly" }) {
                 )
             }
         >
+            {/* Below md the chart is too narrow for its end labels and ten
+                lines get tangled; say so rather than pretend. */}
+            <p className="bg-raised text-ink-2 mb-4 flex items-center gap-2 rounded-lg px-3 py-2 text-xs md:hidden">
+                <Monitor className="size-4 shrink-0" aria-hidden />
+                This one’s easier to read on a bigger screen. Tap a line to pick
+                it out, or use the table below.
+            </p>
             <QueryState
                 isPending={bump.isPending}
                 error={bump.error}

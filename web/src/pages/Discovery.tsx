@@ -66,7 +66,7 @@ export function DiscoveryPage() {
         <div className="flex flex-col gap-6">
             <h1 className="display text-5xl">Discovery</h1>
 
-            <div className="grid items-start gap-6 lg:grid-cols-[1fr_22rem]">
+            <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
                 <Card>
                     <QueryState
                         isPending={disc.isPending}
@@ -81,7 +81,7 @@ export function DiscoveryPage() {
                         />
                     </QueryState>
                 </Card>
-                <div className="lg:sticky lg:top-28">
+                <div className="order-first lg:sticky lg:top-28 lg:order-none">
                     {artist && large && (
                         <ArtistPanel name={artist} onClose={close} />
                     )}
@@ -168,7 +168,7 @@ function Timeline({
                     <section
                         key={year}
                         aria-label={`Found in ${year}`}
-                        className="border-line grid gap-x-6 gap-y-2 border-t py-5 first:border-t-0 first:pt-0 sm:grid-cols-[6rem_1fr]"
+                        className="border-line grid grid-cols-1 gap-x-6 gap-y-2 border-t py-5 first:border-t-0 first:pt-0 sm:grid-cols-[6rem_minmax(0,1fr)]"
                     >
                         <div className="sm:sticky sm:top-28 sm:self-start">
                             <p className="display tnum text-4xl">{year}</p>
@@ -281,6 +281,10 @@ function Lookup({
                 />
                 <input
                     type="search"
+                    enterKeyHint="search"
+                    autoCapitalize="off"
+                    autoCorrect="off"
+                    spellCheck={false}
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder="Artist name"
@@ -297,11 +301,11 @@ function Lookup({
                         emptyText={`No artists matching “${q}”.`}
                         skeleton={<div className="skeleton h-24" />}
                     >
-                        <ul className="divide-line flex flex-col divide-y">
+                        <ul className="divide-line -mx-2 flex flex-col divide-y">
                             {list.map((a, i) => (
                                 <SelectRow
                                     key={a.name}
-                                    className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-3 sm:gap-4"
+                                    className="flex items-center gap-3 rounded-lg px-2 py-3 sm:gap-4"
                                     label={`Show tracks by ${a.name}`}
                                     selected={a.name === selected}
                                     onSelect={() => onSelect(a.name)}
@@ -472,7 +476,7 @@ function ArtistDetail({
                         {plural(plays, "play")} · {fmtDuration(ms)}, in the
                         order you found them
                     </p>
-                    <ol className="divide-line mt-2 divide-y">
+                    <ol className="divide-line -mx-2 mt-2 divide-y">
                         {tracks.map((t) => (
                             <li key={t.trackName}>
                                 <TrackRow track={t} />
@@ -522,7 +526,7 @@ function TrackRow({ track: t }: { track: ArtistTrack }) {
             </span>
         </>
     );
-    const row = "-mx-2 flex items-center gap-2 rounded-lg px-2 py-2 text-sm";
+    const row = "flex items-center gap-2 rounded-lg px-2 py-2 text-sm";
 
     if (!href) return <div className={row}>{content}</div>;
     return (

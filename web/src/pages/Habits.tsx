@@ -50,7 +50,7 @@ function Streaks() {
           ]
         : null;
     return (
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             {(tiles ?? [0, 1, 2].map(() => null)).map((t, i) =>
                 t ? (
                     <Card key={t.label} className="p-5">
@@ -119,7 +119,7 @@ function Week() {
             </ChartCard>
 
             {peak && peak.cell.ms > 0 && (
-                <div className="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
+                <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
                     <ChartCard
                         title="Your day"
                         subtitle="Hours listened, by hour of day"
@@ -190,7 +190,7 @@ function Calendar() {
             }
             actions={
                 years.length > 1 && (
-                    <div className="max-w-full overflow-x-auto">
+                    <div className="max-w-full overflow-x-auto sm:max-w-80">
                         <Segmented
                             size="sm"
                             label="Year"
