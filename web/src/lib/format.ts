@@ -6,9 +6,19 @@ const compact = new Intl.NumberFormat(undefined, {
     maximumFractionDigits: 1,
 });
 
+// Up to two decimals, trailing zeros dropped: 0.5 → "0.5", 1 → "1".
+const small = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
+
 export const fmtNumber = (n: number) => nf.format(Math.round(n));
+/** For chart axes and values. Small numbers keep their decimals: axis
+ *  ticks for a short series step by 0.5 or 0.25, and rounding those would
+ *  label several gridlines with the same number. */
 export const fmtCompact = (n: number) =>
-    n < 10_000 ? nf.format(Math.round(n)) : compact.format(n);
+    Math.abs(n) < 10
+        ? small.format(n)
+        : n < 10_000
+          ? nf.format(Math.round(n))
+          : compact.format(n);
 
 export const msToHours = (ms: number) => ms / 3_600_000;
 export const msToMinutes = (ms: number) => ms / 60_000;
