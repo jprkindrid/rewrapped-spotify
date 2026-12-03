@@ -53,7 +53,7 @@ export function OverviewPage() {
                         tracks={summary.data.total_tracks_count}
                         artists={summary.data.total_artists_count}
                     />
-                    <div className="grid gap-6 lg:grid-cols-[7fr_5fr]">
+                    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
                         <TopArtists entries={summary.data.top_artists ?? []} />
                         <TopTracks entries={summary.data.top_tracks ?? []} />
                     </div>
@@ -334,7 +334,7 @@ function OverviewSkeleton() {
             <div className="skeleton h-4 w-24" />
             <div className="skeleton h-32 w-2/3" />
             <div className="skeleton h-12 w-full" />
-            <div className="grid gap-6 lg:grid-cols-[7fr_5fr]">
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
                 <RankRowSkeleton />
                 <RankRowSkeleton />
             </div>
