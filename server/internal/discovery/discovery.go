@@ -21,72 +21,17 @@ type DiscoveryEntry struct {
 
 const DefaultLimit = 25
 
+// GenerateDiscoveryData lists your top artists between start and end
+// (inclusive), ranked by whichever sortBy names, with their plays and
+// listening time inside that range. The first listen and first track are
+// found across all of data, since they say when you found the artist, which
+// may be before the range.
 func GenerateDiscoveryData(data []parser.MinifiedSongData, start, end time.Time, sortBy string, limit int) []DiscoveryEntry {
 	if limit <= 0 {
 		limit = DefaultLimit
 	}
 
-	type rankStats struct {
-		totalMs int
-		count   int
-	}
-
-	rankMap := make(map[string]*rankStats)
-
-	for _, entry := range data {
-		if entry.Ts.Before(start) || entry.Ts.After(end) {
-			continue
-		}
-
-		name := entry.ArtistName
-		stats, exists := rankMap[name]
-		if !exists {
-			stats = &rankStats{}
-			rankMap[name] = stats
-		}
-
-		stats.totalMs += entry.MsPlayed
-		stats.count++
-	}
-
-	type rankedArtist struct {
-		name    string
-		totalMs int
-		count   int
-	}
-
-	ranked := make([]rankedArtist, 0, len(rankMap))
-	for name, stats := range rankMap {
-		ranked = append(ranked, rankedArtist{name: name, totalMs: stats.totalMs, count: stats.count})
-	}
-
-	if sortBy == constants.SortByTime {
-		sort.Slice(ranked, func(i, j int) bool {
-			if ranked[i].totalMs != ranked[j].totalMs {
-				return ranked[i].totalMs > ranked[j].totalMs
-			}
-			return ranked[i].count < ranked[j].count
-		})
-	} else {
-		sort.Slice(ranked, func(i, j int) bool {
-			if ranked[i].count != ranked[j].count {
-				return ranked[i].count > ranked[j].count
-			}
-			return ranked[i].totalMs < ranked[j].totalMs
-		})
-	}
-
-	if len(ranked) > limit {
-		ranked = ranked[:limit]
-	}
-
-	topNames := make(map[string]struct{}, len(ranked))
-	for _, r := range ranked {
-		topNames[r.name] = struct{}{}
-	}
-
-	// Pass 2: compute all-time stats for the selected artists (no date filter)
-	type allTimeStats struct {
+	type artistStats struct {
 		firstListen time.Time
 		firstTrack  string
 		totalMs     int
@@ -94,21 +39,16 @@ func GenerateDiscoveryData(data []parser.MinifiedSongData, start, end time.Time,
 		trackURI    string
 	}
 
-	allTimeMap := make(map[string]*allTimeStats, len(topNames))
+	statsByArtist := make(map[string]*artistStats)
 
 	for _, entry := range data {
-		if _, ok := topNames[entry.ArtistName]; !ok {
-			continue
-		}
-
-		name := entry.ArtistName
-		stats, exists := allTimeMap[name]
+		stats, exists := statsByArtist[entry.ArtistName]
 		if !exists {
-			stats = &allTimeStats{
+			stats = &artistStats{
 				firstListen: entry.Ts,
 				firstTrack:  entry.TrackName,
 			}
-			allTimeMap[name] = stats
+			statsByArtist[entry.ArtistName] = stats
 		}
 
 		if entry.Ts.Before(stats.firstListen) {
@@ -118,12 +58,19 @@ func GenerateDiscoveryData(data []parser.MinifiedSongData, start, end time.Time,
 		if stats.trackURI == "" {
 			stats.trackURI = entry.SpotifyTrackURI
 		}
-		stats.totalMs += entry.MsPlayed
-		stats.count++
+		if !entry.Ts.Before(start) && !entry.Ts.After(end) {
+			stats.totalMs += entry.MsPlayed
+			stats.count++
+		}
 	}
 
-	entries := make([]DiscoveryEntry, 0, len(allTimeMap))
-	for name, stats := range allTimeMap {
+	entries := make([]DiscoveryEntry, 0)
+	firstListens := make(map[string]time.Time)
+	for name, stats := range statsByArtist {
+		// Not played in the range.
+		if stats.count == 0 {
+			continue
+		}
 		entries = append(entries, DiscoveryEntry{
 			Name:        name,
 			FirstListen: stats.firstListen.Format("2006-01-02"),
@@ -132,10 +79,35 @@ func GenerateDiscoveryData(data []parser.MinifiedSongData, start, end time.Time,
 			Count:       stats.count,
 			URI:         stats.trackURI,
 		})
+		firstListens[name] = stats.firstListen
 	}
 
 	sort.Slice(entries, func(i, j int) bool {
-		return entries[i].FirstListen < entries[j].FirstListen
+		a, b := entries[i], entries[j]
+		if sortBy == constants.SortByTime {
+			if a.TotalMs != b.TotalMs {
+				return a.TotalMs > b.TotalMs
+			}
+			return a.Count > b.Count
+		}
+		if a.Count != b.Count {
+			return a.Count > b.Count
+		}
+		return a.TotalMs > b.TotalMs
+	})
+
+	if len(entries) > limit {
+		entries = entries[:limit]
+	}
+
+	// Sort on the full timestamp so artists found on the same day keep
+	// their real order.
+	sort.Slice(entries, func(i, j int) bool {
+		a, b := firstListens[entries[i].Name], firstListens[entries[j].Name]
+		if !a.Equal(b) {
+			return a.Before(b)
+		}
+		return entries[i].Name < entries[j].Name
 	})
 
 	return entries

@@ -96,9 +96,10 @@ export function DiscoveryPage() {
     );
 }
 
-/** Your top artists, grouped by the year you first played them. The year
- *  stays pinned beside its artists while you scroll; each bar compares
- *  how much an artist stuck against your most-played one. */
+/** Your top artists in the scope, grouped by the year you first played
+ *  them (which may be before the scope). The year stays pinned beside its
+ *  artists while you scroll; each bar compares an artist's listening in
+ *  the scope against the most-played one. */
 function Timeline({
     artists,
     selected,
