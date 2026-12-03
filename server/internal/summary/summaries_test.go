@@ -76,37 +76,6 @@ func TestTopTracksOutOfRange(t *testing.T) {
 	}
 }
 
-func TestGroupByYear(t *testing.T) {
-	testData := []parser.UserSongData{
-		{
-			Ts:       time.Date(2023, 1, 1, 0, 0, 0, 0, time.UTC),
-			MsPlayed: 180000,
-		},
-		{
-			Ts:       time.Date(2023, 12, 31, 0, 0, 0, 0, time.UTC),
-			MsPlayed: 120000,
-		},
-		{
-			Ts:       time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC),
-			MsPlayed: 60000,
-		},
-	}
-
-	grouped := GroupByYear(testData)
-
-	if len(grouped) != 2 {
-		t.Errorf("Expected 2 years, got %d", len(grouped))
-	}
-
-	if len(grouped[2023]) != 2 {
-		t.Errorf("Expected 2 entries for 2023, got %d", len(grouped[2023]))
-	}
-
-	if len(grouped[2024]) != 1 {
-		t.Errorf("Expected 1 entry for 2024, got %d", len(grouped[2024]))
-	}
-}
-
 func TestTopArtistsInRangeSortByTime(t *testing.T) {
 	now := time.Now()
 	testData := []parser.MinifiedSongData{

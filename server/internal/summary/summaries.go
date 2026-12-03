@@ -196,12 +196,3 @@ func FilterTracksByQuery(entries []ScoredEntry, query string) []ScoredEntry {
 
 	return filtered
 }
-
-func GroupByYear(data []parser.UserSongData) map[int][]parser.UserSongData {
-	byYear := make(map[int][]parser.UserSongData)
-	for _, entry := range data {
-		year := entry.Ts.Year()
-		byYear[year] = append(byYear[year], entry)
-	}
-	return byYear
-}

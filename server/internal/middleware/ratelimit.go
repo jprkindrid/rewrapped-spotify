@@ -24,14 +24,15 @@ type RateLimiter struct {
 	period time.Duration
 	mu     sync.Mutex
 	hits   map[string]*window
+	now    func() time.Time // swapped out in tests to control time
 }
 
 func NewRateLimiter(limit int, period time.Duration) *RateLimiter {
-	return &RateLimiter{limit: limit, period: period, hits: make(map[string]*window)}
+	return &RateLimiter{limit: limit, period: period, hits: make(map[string]*window), now: time.Now}
 }
 
 func (l *RateLimiter) Allow(key string) bool {
-	now := time.Now()
+	now := l.now()
 
 	l.mu.Lock()
 	defer l.mu.Unlock()

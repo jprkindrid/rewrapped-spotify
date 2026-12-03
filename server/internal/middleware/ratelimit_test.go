@@ -7,10 +7,14 @@ import (
 )
 
 func TestRateLimiter(t *testing.T) {
-	l := NewRateLimiter(2, 50*time.Millisecond)
+	l := NewRateLimiter(2, time.Minute)
+	clock := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	l.now = func() time.Time { return clock }
 
-	if !l.Allow("a") || !l.Allow("a") {
-		t.Fatal("first two requests should pass")
+	for i := range 2 {
+		if !l.Allow("a") {
+			t.Fatalf("request %d should pass", i+1)
+		}
 	}
 	if l.Allow("a") {
 		t.Fatal("third request in the window should be limited")
@@ -19,7 +23,12 @@ func TestRateLimiter(t *testing.T) {
 		t.Fatal("limits are per key")
 	}
 
-	time.Sleep(60 * time.Millisecond)
+	clock = clock.Add(time.Minute)
+	if l.Allow("a") {
+		t.Fatal("window should still be closed exactly at resetAt")
+	}
+
+	clock = clock.Add(time.Nanosecond)
 	if !l.Allow("a") {
 		t.Fatal("limit should reset after the window")
 	}
