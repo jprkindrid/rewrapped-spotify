@@ -56,6 +56,9 @@ func RegisterRoutes(mux *http.ServeMux, cfg *handlers.ApiConfig) {
 	mux.Handle("POST /api/discovery/artist", authed(http.HandlerFunc(cfg.HandlerDiscoveryArtist)))
 	mux.Handle("POST /api/demo/discovery/artist", middleware.DemoMiddleware(cfg.Env, http.HandlerFunc(cfg.HandlerDiscoveryArtist)))
 
+	mux.Handle("POST /api/focus", authed(http.HandlerFunc(cfg.HandlerFocus)))
+	mux.Handle("POST /api/demo/focus", middleware.DemoMiddleware(cfg.Env, http.HandlerFunc(cfg.HandlerFocus)))
+
 	mux.Handle("POST /api/onthisday", authed(http.HandlerFunc(cfg.HandlerOnThisDay)))
 	mux.Handle("POST /api/demo/onthisday", middleware.DemoMiddleware(cfg.Env, http.HandlerFunc(cfg.HandlerOnThisDay)))
 
