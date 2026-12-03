@@ -61,8 +61,9 @@ func TestGenerateArtist(t *testing.T) {
 	if len(got.Months) != 14 {
 		t.Errorf("months = %d entries, want 14", len(got.Months))
 	}
-	if got.Months[0].Period != "2023-1" || got.Months[1].TotalMs != 0 {
-		t.Errorf("months start = %+v, want 2023-1 then an empty 2023-2", got.Months[:2])
+	if got.Months[0].Period != "2023-1" || got.Months[0].Plays != 2 ||
+		got.Months[1].TotalMs != 0 || got.Months[1].Plays != 0 {
+		t.Errorf("months start = %+v, want 2023-1 (2 plays) then an empty 2023-2", got.Months[:2])
 	}
 	if len(got.Albums) != 2 || got.Albums[0].Name != "AlbumA" || got.Albums[0].Plays != 3 {
 		t.Errorf("albums = %+v, want AlbumA (3) first of 2", got.Albums)

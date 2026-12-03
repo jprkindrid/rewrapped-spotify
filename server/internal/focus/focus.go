@@ -131,6 +131,7 @@ type BiggestDay struct {
 type MonthEntry struct {
 	Period  string `json:"period"` // "2024-3", like listeningtime
 	TotalMs int64  `json:"totalMs"`
+	Plays   int    `json:"plays"`
 	// Share of everything you listened to that month, 0..1.
 	Share float64 `json:"share"`
 }
@@ -344,12 +345,15 @@ func biggestDay(matched []parser.MinifiedSongData, start, end time.Time, loc *ti
 // the last, gaps included, so a chart shows the quiet stretches too.
 func months(matched []parser.MinifiedSongData, monthAll map[string]int64, start, end time.Time) []MonthEntry {
 	totals := map[string]int64{}
+	plays := map[string]int{}
 	var lo, hi time.Time
 	for _, e := range matched {
 		if e.Ts.Before(start) || e.Ts.After(end) {
 			continue
 		}
-		totals[e.Ts.Format("2006-1")] += int64(e.MsPlayed)
+		key := e.Ts.Format("2006-1")
+		totals[key] += int64(e.MsPlayed)
+		plays[key]++
 		if lo.IsZero() || e.Ts.Before(lo) {
 			lo = e.Ts
 		}
@@ -367,7 +371,7 @@ func months(matched []parser.MinifiedSongData, monthAll map[string]int64, start,
 	last := time.Date(hi.Year(), hi.Month(), 1, 0, 0, 0, 0, hi.Location())
 	for !cur.After(last) {
 		key := cur.Format("2006-1")
-		m := MonthEntry{Period: key, TotalMs: totals[key]}
+		m := MonthEntry{Period: key, TotalMs: totals[key], Plays: plays[key]}
 		if all := monthAll[key]; all > 0 {
 			m.Share = float64(m.TotalMs) / float64(all)
 		}

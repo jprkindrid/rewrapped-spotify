@@ -189,7 +189,12 @@ export interface FocusResponse {
     last: { day: string; track: string } | null;
     biggestDay: { day: string; plays: number; totalMs: number } | null;
     /** Every month from its first play in range to its last, gaps as 0. */
-    months: { period: string; totalMs: number; share: number }[];
+    months: {
+        period: string;
+        totalMs: number;
+        plays: number;
+        share: number;
+    }[];
     clock: ClockEntry[] | null;
     streaks: StreaksResponse;
     /** Artist pages only. */

@@ -304,7 +304,7 @@ function NotInRange({ f }: { f: FocusResponse }) {
 /* ----------------------------------------------------------- over time -- */
 
 function OverTime({ f }: { f: FocusResponse }) {
-    const [mode, setMode] = useState<"time" | "share">("time");
+    const [mode, setMode] = useState<"time" | "plays" | "share">("time");
     if (f.months.length < 2) return null;
 
     const short = f.months.length <= 18;
@@ -318,10 +318,19 @@ function OverTime({ f }: { f: FocusResponse }) {
                   ? String(d.getFullYear())
                   : "",
             label: fmtPeriod(m.period, "monthly"),
-            value: mode === "time" ? msToHours(m.totalMs) : m.share * 100,
+            value:
+                mode === "time"
+                    ? msToHours(m.totalMs)
+                    : mode === "plays"
+                      ? m.plays
+                      : m.share * 100,
         };
     });
-    const peak = f.months.reduce((a, b) => (b.totalMs > a.totalMs ? b : a));
+    // In plays mode the biggest month is the one with the most plays.
+    const byPlays = mode === "plays";
+    const peak = f.months.reduce((a, b) =>
+        (byPlays ? b.plays > a.plays : b.totalMs > a.totalMs) ? b : a
+    );
 
     return (
         <ChartCard
@@ -332,8 +341,11 @@ function OverTime({ f }: { f: FocusResponse }) {
                     <strong className="text-ink-2 font-semibold">
                         {fmtPeriod(peak.period, "monthly")}
                     </strong>{" "}
-                    ({fmtDuration(peak.totalMs)}, {pct(peak.share)} of that
-                    month).
+                    (
+                    {byPlays
+                        ? plural(peak.plays, "play")
+                        : fmtDuration(peak.totalMs)}
+                    , {pct(peak.share)} of that month).
                 </>
             }
             actions={
@@ -344,16 +356,18 @@ function OverTime({ f }: { f: FocusResponse }) {
                     onChange={setMode}
                     options={[
                         { value: "time", label: "Hours" },
+                        { value: "plays", label: "Plays" },
                         { value: "share", label: "% of month" },
                     ]}
                 />
             }
             table={
                 <DataTable
-                    head={["Month", "Listened", "% of month"]}
+                    head={["Month", "Listened", "Plays", "% of month"]}
                     rows={f.months.map((m) => [
                         fmtPeriod(m.period, "monthly"),
                         fmtDuration(m.totalMs),
+                        fmtNumber(m.plays),
                         pct(m.share),
                     ])}
                 />
@@ -361,9 +375,19 @@ function OverTime({ f }: { f: FocusResponse }) {
         >
             <TimeSeriesChart
                 data={data}
-                valueLabel={mode === "time" ? "Listened" : "Of the month"}
+                valueLabel={
+                    mode === "time"
+                        ? "Listened"
+                        : mode === "plays"
+                          ? "Plays"
+                          : "Of the month"
+                }
                 formatValue={(v) =>
-                    mode === "time" ? fmtDuration(v * 3_600_000) : pct(v / 100)
+                    mode === "time"
+                        ? fmtDuration(v * 3_600_000)
+                        : mode === "plays"
+                          ? fmtNumber(v)
+                          : pct(v / 100)
                 }
                 formatAxis={
                     mode === "share" ? (v) => `${fmtCompact(v)}%` : undefined
@@ -371,7 +395,9 @@ function OverTime({ f }: { f: FocusResponse }) {
                 ariaLabel={
                     mode === "time"
                         ? "Hours listened per month"
-                        : "Percent of each month's listening"
+                        : mode === "plays"
+                          ? "Plays per month"
+                          : "Percent of each month's listening"
                 }
             />
         </ChartCard>
