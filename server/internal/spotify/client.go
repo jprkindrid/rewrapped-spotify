@@ -11,10 +11,11 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
+	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
-	"github.com/jprkindrid/rewrapped-spotify/internal/cache"
 	"github.com/jprkindrid/rewrapped-spotify/internal/config"
 )
 
@@ -35,8 +36,12 @@ type SpotifyClient struct {
 	mu           sync.RWMutex
 	appToken     *CachedToken
 	HTTP         *http.Client
-	// meta caches image and link lookups by URI across all users.
-	meta *cache.TTLCache[MetaInfo]
+	// meta answers image and link lookups from a cache shared by all users.
+	meta *metaResolver
+	// Data requests sent to the Web API since startup, retries included,
+	// and how many of those Spotify rate-limited. Logged with each request.
+	requests    atomic.Int64
+	rateLimited atomic.Int64
 }
 
 var (
@@ -45,12 +50,13 @@ var (
 
 func Init(cfg *config.Config) error {
 	slog.Info("initializing spotify client")
-	spotifyClient = &SpotifyClient{
+	c := &SpotifyClient{
 		clientID:     cfg.Spotify.ClientID,
 		clientSecret: cfg.Spotify.Secret,
 		HTTP:         &http.Client{Timeout: cfg.Time.HTTPClientTimeout},
-		meta:         newMetaCache(),
 	}
+	c.meta = newMetaResolver(c.getSeveralTracksData, c.getSeveralArtistsData)
+	spotifyClient = c
 
 	return nil
 }
@@ -133,13 +139,24 @@ func (c *SpotifyClient) getAccessToken(clientID, clientSecret string) (*CachedTo
 	return &cachedToken, nil
 }
 
-func (c *SpotifyClient) doWithRetry(req *http.Request) (*http.Response, error) {
+// send makes one Web API request and logs it with the running total, so
+// the log shows how often we actually reach Spotify.
+func (c *SpotifyClient) send(req *http.Request) (*http.Response, error) {
 	client := c.HTTP
 	if client == nil {
 		client = &http.Client{}
 	}
+	n := c.requests.Add(1)
+	ids := 0
+	if v := req.URL.Query().Get("ids"); v != "" {
+		ids = strings.Count(v, ",") + 1
+	}
+	slog.Info("spotify request", "path", req.URL.Path, "ids", ids, "total", n)
+	return client.Do(req)
+}
 
-	resp, err := client.Do(req)
+func (c *SpotifyClient) doWithRetry(req *http.Request) (*http.Response, error) {
+	resp, err := c.send(req)
 	if err != nil {
 		return nil, err
 	}
@@ -154,10 +171,13 @@ func (c *SpotifyClient) doWithRetry(req *http.Request) (*http.Response, error) {
 		body, _ := io.ReadAll(resp.Body)
 		resp.Body.Close()
 
-		fmt.Printf("Rate limited by Spotify — retrying in %v (body: %s)\n", retryAfter, string(body))
+		slog.Warn("spotify rate limited, retrying",
+			"retryAfter", retryAfter,
+			"rateLimitedTotal", c.rateLimited.Add(1),
+			"body", string(body))
 		time.Sleep(retryAfter)
 
-		return client.Do(req)
+		return c.send(req)
 	}
 
 	return resp, nil

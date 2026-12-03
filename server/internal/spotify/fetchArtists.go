@@ -27,8 +27,6 @@ func (c *SpotifyClient) getSeveralArtistsData(artistURIs []string) ([]Artist, er
 	req, _ := http.NewRequest("GET", url, nil)
 	req.Header.Set("Authorization", "Bearer "+token)
 
-	// shortUrl := url[0:46]
-	slog.Info("making spotify request", "url", url)
 	resp, err := c.doWithRetry(req)
 	if err != nil {
 		return nil, fmt.Errorf("error getting track data: %w", err)

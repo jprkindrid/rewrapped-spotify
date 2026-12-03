@@ -1,45 +1,62 @@
 package spotify
 
 import (
+	"encoding/json"
 	"slices"
+	"strings"
+	"sync"
 	"testing"
+	"time"
 
 	"github.com/jprkindrid/rewrapped-spotify/internal/summary"
 )
 
-func fakeTrack(uri, artistURI, artistName string) Track {
-	t := Track{URI: uri}
+func fakeTrack(uri string, credits ...Artist) Track {
+	t := Track{URI: uri, Artists: credits}
 	t.ExternalUrls.Spotify = "https://open.spotify.com/track/" + uri
 	t.Album.ExternalUrls.Spotify = "https://open.spotify.com/album/of-" + uri
 	t.Album.Images = []Image{{URL: "img-" + uri}}
-	t.Artists = []Artist{{URI: artistURI, Name: artistName}}
 	return t
 }
 
-// recorder fakes Spotify: it answers from known, in request order with a
-// zero value for unknown IDs (as Spotify sends null), and logs each call.
-type recorder struct {
+// fakeSpotify answers from known, in request order with a zero value for
+// unknown IDs (as Spotify sends null), and logs each call. delay makes
+// calls slow enough for concurrent lookups to overlap.
+type fakeSpotify struct {
+	mu      sync.Mutex
 	tracks  map[string]Track
 	artists map[string]Artist
 	calls   [][]string
+	delay   time.Duration
 }
 
-func (r *recorder) fetchTracks(uris []string) ([]Track, error) {
-	r.calls = append(r.calls, slices.Clone(uris))
+func (f *fakeSpotify) record(uris []string) {
+	time.Sleep(f.delay)
+	f.mu.Lock()
+	f.calls = append(f.calls, slices.Clone(uris))
+	f.mu.Unlock()
+}
+
+func (f *fakeSpotify) fetchTracks(uris []string) ([]Track, error) {
+	f.record(uris)
 	out := make([]Track, len(uris))
 	for i, u := range uris {
-		out[i] = r.tracks[u]
+		out[i] = f.tracks[u]
 	}
 	return out, nil
 }
 
-func (r *recorder) fetchArtists(uris []string) ([]Artist, error) {
-	r.calls = append(r.calls, slices.Clone(uris))
+func (f *fakeSpotify) fetchArtists(uris []string) ([]Artist, error) {
+	f.record(uris)
 	out := make([]Artist, len(uris))
 	for i, u := range uris {
-		out[i] = r.artists[u]
+		out[i] = f.artists[u]
 	}
 	return out, nil
+}
+
+func (f *fakeSpotify) resolver() *metaResolver {
+	return newMetaResolver(f.fetchTracks, f.fetchArtists)
 }
 
 func entry(uri, name string) summary.ScoredEntry {
@@ -47,11 +64,12 @@ func entry(uri, name string) summary.ScoredEntry {
 }
 
 func TestTrackMetaCachesAndDedupes(t *testing.T) {
-	r := &recorder{tracks: map[string]Track{
-		"t1": fakeTrack("t1", "a1", "A"),
-		"t2": fakeTrack("t2", "a1", "A"),
+	a := Artist{URI: "a1", Name: "A"}
+	f := &fakeSpotify{tracks: map[string]Track{
+		"t1": fakeTrack("t1", a),
+		"t2": fakeTrack("t2", a),
 	}}
-	mc := newMetaCache()
+	r := f.resolver()
 
 	tests := []struct {
 		name      string
@@ -76,7 +94,7 @@ func TestTrackMetaCachesAndDedupes(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			meta, err := trackMeta(tt.entries, mc, r.fetchTracks)
+			meta, err := r.trackMeta(tt.entries)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -85,56 +103,55 @@ func TestTrackMetaCachesAndDedupes(t *testing.T) {
 			}
 			for i, e := range tt.entries {
 				want := ""
-				if _, known := r.tracks[e.URI]; known {
+				if _, known := f.tracks[e.URI]; known {
 					want = "img-" + e.URI
 				}
 				if meta[i].ImageURL != want {
 					t.Errorf("meta[%d].ImageURL = %q, want %q", i, meta[i].ImageURL, want)
 				}
 			}
-			if !slices.EqualFunc(r.calls, tt.wantCalls, slices.Equal) {
-				t.Errorf("calls = %v, want %v", r.calls, tt.wantCalls)
+			if !slices.EqualFunc(f.calls, tt.wantCalls, slices.Equal) {
+				t.Errorf("calls = %v, want %v", f.calls, tt.wantCalls)
 			}
 		})
 	}
-	if got := mustMeta(t, mc, "t1").AlbumURL; got != "https://open.spotify.com/album/of-t1" {
-		t.Errorf("AlbumURL = %q", got)
-	}
 }
 
-func mustMeta(t *testing.T, mc interface {
-	Get(string) (MetaInfo, bool)
-}, uri string) MetaInfo {
-	t.Helper()
-	m, ok := mc.Get(trackKey(uri))
-	if !ok {
-		t.Fatalf("%s not cached", uri)
+func TestCreditsStayOutOfJSON(t *testing.T) {
+	m := trackToMeta(fakeTrack("t1", Artist{URI: "a1", Name: "Secret Name"}))
+	b, err := json.Marshal(m)
+	if err != nil {
+		t.Fatal(err)
 	}
-	return m
+	if strings.Contains(string(b), "Secret Name") || strings.Contains(string(b), "credits") {
+		t.Errorf("credits leaked into JSON: %s", b)
+	}
+	if !strings.Contains(string(b), `"AlbumURL":"https://open.spotify.com/album/of-t1"`) {
+		t.Errorf("AlbumURL missing from JSON: %s", b)
+	}
 }
 
 func TestArtistMeta(t *testing.T) {
-	collab := fakeTrack("t3", "a1", "A")
-	collab.Artists = append(collab.Artists, Artist{URI: "a2", Name: "B"})
-	r := &recorder{
+	a, b := Artist{URI: "a1", Name: "A"}, Artist{URI: "a2", Name: "B"}
+	f := &fakeSpotify{
 		tracks: map[string]Track{
-			"t1": fakeTrack("t1", "a1", "A"),
-			"t2": fakeTrack("t2", "a1", "A"),
-			"t3": collab,
+			"t1": fakeTrack("t1", a),
+			"t2": fakeTrack("t2", a),
+			"t3": fakeTrack("t3", a, b), // a collaboration
 		},
 		artists: map[string]Artist{
 			"a1": {URI: "a1", Images: []Image{{URL: "pic-a1"}}},
 			"a2": {URI: "a2", Images: []Image{{URL: "pic-a2"}}},
 		},
 	}
-	mc := newMetaCache()
+	r := f.resolver()
 
 	entries := []summary.ScoredEntry{
 		entry("t1", "A"),
 		entry("t2", "a"), // same artist via another track, different case
-		entry("t3", "B"), // second credit on a collaboration
+		entry("t3", "B"), // second credit on the collaboration
 	}
-	meta, err := artistMeta(entries, mc, r.fetchTracks, r.fetchArtists)
+	meta, err := r.artistMeta(entries)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -145,27 +162,119 @@ func TestArtistMeta(t *testing.T) {
 		}
 	}
 	wantCalls := [][]string{{"t1", "t2", "t3"}, {"a1", "a2"}}
-	if !slices.EqualFunc(r.calls, wantCalls, slices.Equal) {
-		t.Errorf("calls = %v, want %v", r.calls, wantCalls)
+	if !slices.EqualFunc(f.calls, wantCalls, slices.Equal) {
+		t.Errorf("calls = %v, want %v", f.calls, wantCalls)
 	}
 
 	// Everything is cached now: a repeat makes no calls, and the tracks
-	// looked up on the way are cached as tracks too.
-	if _, err := artistMeta(entries, mc, r.fetchTracks, r.fetchArtists); err != nil {
+	// looked up on the way serve track lookups too.
+	if _, err := r.artistMeta(entries); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := trackMeta(entries, mc, r.fetchTracks); err != nil {
+	if _, err := r.trackMeta(entries); err != nil {
 		t.Fatal(err)
 	}
-	if len(r.calls) != 2 {
-		t.Errorf("calls after repeat = %v, want no new ones", r.calls)
+	if len(f.calls) != 2 {
+		t.Errorf("calls after repeat = %v, want no new ones", f.calls)
+	}
+}
+
+func TestArtistMetaReusesCachedTracks(t *testing.T) {
+	a := Artist{URI: "a1", Name: "A"}
+	f := &fakeSpotify{
+		tracks:  map[string]Track{"t1": fakeTrack("t1", a)},
+		artists: map[string]Artist{"a1": {URI: "a1", Images: []Image{{URL: "pic-a1"}}}},
+	}
+	r := f.resolver()
+
+	if _, err := r.trackMeta([]summary.ScoredEntry{entry("t1", "")}); err != nil {
+		t.Fatal(err)
+	}
+	// The track's credits are cached, so only the artist is fetched.
+	if _, err := r.artistMeta([]summary.ScoredEntry{entry("t1", "A")}); err != nil {
+		t.Fatal(err)
+	}
+	wantCalls := [][]string{{"t1"}, {"a1"}}
+	if !slices.EqualFunc(f.calls, wantCalls, slices.Equal) {
+		t.Errorf("calls = %v, want %v", f.calls, wantCalls)
+	}
+}
+
+// Lookups running at the same time must not fetch the same URI twice: the
+// later ones wait for the fetch already under way.
+func TestConcurrentLookupsShareFetches(t *testing.T) {
+	a := Artist{URI: "a1", Name: "A"}
+	f := &fakeSpotify{
+		tracks: map[string]Track{
+			"t1": fakeTrack("t1", a), "t2": fakeTrack("t2", a), "t3": fakeTrack("t3", a),
+		},
+		artists: map[string]Artist{"a1": {URI: "a1", Images: []Image{{URL: "pic-a1"}}}},
+		delay:   50 * time.Millisecond,
+	}
+	r := f.resolver()
+
+	var wg sync.WaitGroup
+	for i := range 8 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			// Half look up tracks, half artists, all overlapping.
+			if i%2 == 0 {
+				_, _ = r.trackMeta([]summary.ScoredEntry{entry("t1", ""), entry("t2", ""), entry("t3", "")})
+			} else {
+				_, _ = r.artistMeta([]summary.ScoredEntry{entry("t2", "A"), entry("t3", "A")})
+			}
+		}()
+	}
+	wg.Wait()
+
+	seen := map[string]int{}
+	for _, c := range f.calls {
+		for _, uri := range c {
+			seen[uri]++
+		}
+	}
+	for uri, n := range seen {
+		if n != 1 {
+			t.Errorf("%s fetched %d times, want once (calls: %v)", uri, n, f.calls)
+		}
 	}
 }
 
 func TestChunks(t *testing.T) {
-	xs := make([]string, 120)
-	got := chunks(xs, maxIDsPerRequest)
+	got := chunks(make([]string, 120), maxIDsPerRequest)
 	if len(got) != 3 || len(got[0]) != 50 || len(got[2]) != 20 {
-		t.Errorf("chunk sizes = %d, want 50, 50, 20", len(got))
+		t.Errorf("got %d chunks, want sizes 50, 50, 20", len(got))
+	}
+}
+
+// Lookups for different URIs that arrive together share one request.
+func TestConcurrentLookupsShareRequests(t *testing.T) {
+	a := Artist{URI: "a1", Name: "A"}
+	tracks := map[string]Track{}
+	for _, u := range []string{"t1", "t2", "t3", "t4", "t5", "t6"} {
+		tracks[u] = fakeTrack(u, a)
+	}
+	f := &fakeSpotify{tracks: tracks}
+	r := f.resolver()
+
+	var wg sync.WaitGroup
+	for _, batch := range [][]string{{"t1", "t2"}, {"t3", "t4"}, {"t5", "t6"}} {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			entries := make([]summary.ScoredEntry, len(batch))
+			for i, u := range batch {
+				entries[i] = entry(u, "")
+			}
+			if _, err := r.trackMeta(entries); err != nil {
+				t.Error(err)
+			}
+		}()
+	}
+	wg.Wait()
+
+	if len(f.calls) != 1 || len(f.calls[0]) != 6 {
+		t.Errorf("calls = %v, want one request for all 6 tracks", f.calls)
 	}
 }
