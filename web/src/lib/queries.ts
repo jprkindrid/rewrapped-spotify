@@ -11,6 +11,7 @@ import type {
     Entity,
     Interval,
     ScoredEntry,
+    SearchEntity,
     SortBy,
     StreaksResponse,
 } from "./types";
@@ -231,14 +232,19 @@ export function useArtistTracks(name: string | undefined) {
     });
 }
 
-/** The focus page for one artist, or one track when `track` is set. */
-export function useFocus(artist: string, track?: string) {
+/** The focus page for one artist, or one of their tracks or albums. */
+export function useFocus(target: {
+    artist: string;
+    track?: string;
+    album?: string;
+}) {
+    const { artist, track, album } = target;
     const { api, who } = useApi();
     const { range, sortBy } = useScope();
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
     return useQuery({
-        queryKey: [who, "focus", artist, track, range, sortBy, tz],
-        queryFn: () => api.focus(range, { artist, track, sortBy, tz }),
+        queryKey: [who, "focus", artist, track, album, range, sortBy, tz],
+        queryFn: () => api.focus(range, { artist, track, album, sortBy, tz }),
         staleTime: STALE,
         placeholderData: keepPreviousData,
     });
@@ -247,7 +253,7 @@ export function useFocus(artist: string, track?: string) {
 /** Ranked search inside the current scope (rank shown is the scope rank). */
 export function useRankedSearch(
     query: string,
-    entity: Entity,
+    entity: SearchEntity,
     match: "title" | "artist" = "title"
 ) {
     const { api, who } = useApi();

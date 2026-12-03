@@ -24,7 +24,7 @@ import { isSignedIn, readStoredSession } from "@/lib/session";
        /habits       when you listen, streaks
        /discovery    when you found each artist
        /on-this-day  this calendar day in every year (?day=MM-DD&year=)
-       /focus        one artist (?artist=) or track (?artist=&track=)
+       /focus        one artist (?artist=), track (&track=) or album (&album=)
    Pages other than the landing are code-split (loaded on first visit). */
 
 const rootRoute = createRootRoute({
@@ -150,13 +150,20 @@ const onThisDayRoute = createRoute({
 const focusRoute = createRoute({
     getParentRoute: () => youRoute,
     path: "/focus",
-    // Adds ?artist=Name, plus ?track=Title to focus on one of their songs.
+    // Adds ?artist=Name, plus ?track=Title or ?album=Title to focus on one
+    // of their songs or albums (never both).
     validateSearch: (
         s: Record<string, unknown>
-    ): { artist?: string; track?: string } => ({
-        artist: typeof s.artist === "string" && s.artist ? s.artist : undefined,
-        track: typeof s.track === "string" && s.track ? s.track : undefined,
-    }),
+    ): { artist?: string; track?: string; album?: string } => {
+        const str = (v: unknown) =>
+            typeof v === "string" && v ? v : undefined;
+        const track = str(s.track);
+        return {
+            artist: str(s.artist),
+            track,
+            album: track ? undefined : str(s.album),
+        };
+    },
     component: lazyRouteComponent(() => import("@/pages/Focus"), "FocusPage"),
 });
 

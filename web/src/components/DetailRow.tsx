@@ -23,7 +23,7 @@ export interface Details {
     /** Adds "View full insights" as the last action, to the focus page for
      *  this artist (or track, with `track`). The popover is for reading at
      *  a glance; this is the way on to everything else. */
-    insights?: { artist?: string; track?: string };
+    insights?: { artist?: string; track?: string; album?: string };
 }
 
 /** A list row that opens a popover with everything the row truncates or
@@ -165,9 +165,7 @@ function DetailPopover({
                     <ExternalLink className="size-4" aria-hidden />
                 </a>
             )}
-            {insights && (
-                <FocusLink artist={insights.artist} track={insights.track} />
-            )}
+            {insights && <FocusLink {...insights} />}
         </div>
     );
 }

@@ -3,11 +3,11 @@ import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { ExternalLink } from "lucide-react";
 
 import { Artwork } from "@/components/Artwork";
+import { DetailRow } from "@/components/DetailRow";
 import { FocusLink } from "@/components/FocusLink";
 import { FocusSearch } from "@/components/FocusSearch";
 import { QueryState } from "@/components/QueryState";
 import { RankRow } from "@/components/RankRow";
-import { rowButtonClass } from "@/components/sheetStyles";
 import { Card, Segmented } from "@/components/ui";
 import { ChartCard, DataTable } from "@/charts/ChartCard";
 import { CalendarHeatmap, WeekHeatmap } from "@/charts/Heatmaps";
@@ -38,8 +38,20 @@ const pct = (x: number) =>
         ? `${Math.round(x * 100)}%`
         : `${(x * 100).toFixed(1)}%`;
 
+/** What the page is about: an artist, or one of their tracks or albums.
+ *  For albums, artist is the anchor the album was opened from. */
+interface Target {
+    artist: string;
+    track?: string;
+    album?: string;
+}
+
+const PLURAL = { artist: "artists", track: "tracks", album: "albums" } as const;
+/** "them" for an artist, "it" for a track or album. */
+const pronoun = (f: FocusResponse) => (f.kind === "artist" ? "them" : "it");
+
 export function FocusPage() {
-    const { artist, track } = useSearch({ from: "/you/focus" });
+    const { artist, track, album } = useSearch({ from: "/you/focus" });
     return (
         <div className="flex flex-col gap-6">
             <FocusSearch />
@@ -48,14 +60,14 @@ export function FocusPage() {
                 // (year pickers and toggles reset) instead of carrying state
                 // across.
                 <Focus
-                    key={artist + "|" + (track ?? "")}
-                    artist={artist}
-                    track={track}
+                    key={[artist, track, album].join("|")}
+                    target={{ artist, track, album }}
                 />
             ) : (
                 <Card className="p-8 text-center">
                     <p className="text-ink-2">
-                        Search for an artist or track above, or pick one from{" "}
+                        Search for an artist, track or album above, or pick one
+                        from{" "}
                         <Link
                             to="/you/top"
                             search={true}
@@ -71,13 +83,13 @@ export function FocusPage() {
     );
 }
 
-function Focus({ artist, track }: { artist: string; track?: string }) {
-    const res = useFocus(artist, track);
+function Focus({ target }: { target: Target }) {
+    const res = useFocus(target);
     const f = res.data;
 
     return (
         <div className="flex flex-col gap-6">
-            <Header artist={artist} track={track} f={f} />
+            <Header target={target} f={f} />
             <QueryState
                 isPending={res.isPending}
                 error={res.error}
@@ -100,6 +112,7 @@ function Focus({ artist, track }: { artist: string; track?: string }) {
                                         <Albums f={f} />
                                     </div>
                                 )}
+                                {f.kind === "album" && <TopTracks f={f} />}
                             </>
                         )}
                         <YearRanks f={f} />
@@ -112,23 +125,16 @@ function Focus({ artist, track }: { artist: string; track?: string }) {
 
 /* -------------------------------------------------------------- header -- */
 
-function Header({
-    artist,
-    track,
-    f,
-}: {
-    artist: string;
-    track?: string;
-    f?: FocusResponse;
-}) {
+function Header({ target, f }: { target: Target; f?: FocusResponse }) {
     const { scope } = useScope();
-    const kind = track ? "track" : "artist";
-    // The image endpoint finds an artist's picture through one of their
-    // tracks, so both kinds need the representative URI first.
+    const { artist, track, album } = target;
+    const kind = track ? "track" : album ? "album" : "artist";
+    // Track and album art both come from a track lookup (an album's cover is
+    // its tracks' art); an artist's picture is found through a track too.
     const entry: ScoredEntry[] = f
         ? [
               {
-                  Name: track ? `${track} - ${artist}` : artist,
+                  Name: track ? `${track} - ${artist}` : (album ?? artist),
                   TrackName: track ?? "",
                   ArtistName: artist,
                   TotalMs: f.allTime.totalMs,
@@ -137,38 +143,59 @@ function Header({
               },
           ]
         : [];
-    const art = useArtwork(track ? "tracks" : "artists", entry);
+    const art = useArtwork(kind === "artist" ? "artists" : "tracks", entry);
     const meta = art.data?.[0];
+    const href = kind === "album" ? meta?.AlbumURL : meta?.ItemURL;
+    // A compilation can credit dozens; name a few and count the rest.
+    const credits =
+        kind === "album"
+            ? (f?.albumArtists ?? [artist])
+            : track
+              ? [artist]
+              : [];
+    const shown = credits.slice(0, 4);
+    const label = { artist: "Artist", track: "Track", album: "Album" }[kind];
 
     return (
         <header className="flex flex-col gap-5 sm:flex-row sm:items-end">
             <Artwork
                 src={meta?.ImageURL}
-                kind={kind}
+                kind={kind === "artist" ? "artist" : "track"}
                 className="size-28 sm:size-36"
             />
             <div className="min-w-0 flex-1">
                 <p className="text-ink-3 text-sm">
-                    {track ? "Track" : "Artist"} · {scopeLabel(scope)}
+                    {label} · {scopeLabel(scope)}
                 </p>
                 <h1 className="display mt-2 text-4xl break-words sm:text-5xl">
-                    {track ?? artist}
+                    {track ?? album ?? artist}
                 </h1>
-                {track && (
+                {shown.length > 0 && (
                     <p className="text-ink-2 mt-2">
                         by{" "}
-                        <FocusLink
-                            artist={artist}
-                            className="text-ink font-semibold underline-offset-2 hover:underline"
-                        >
-                            {artist}
-                        </FocusLink>
+                        {shown.map((a, i) => (
+                            <span key={a}>
+                                {i > 0 &&
+                                    (i === shown.length - 1 &&
+                                    credits.length <= 4
+                                        ? " and "
+                                        : ", ")}
+                                <FocusLink
+                                    artist={a}
+                                    className="text-ink font-semibold underline-offset-2 hover:underline"
+                                >
+                                    {a}
+                                </FocusLink>
+                            </span>
+                        ))}
+                        {credits.length > 4 &&
+                            ` and ${plural(credits.length - 4, "other")}`}
                     </p>
                 )}
             </div>
-            {meta?.ItemURL && (
+            {href && (
                 <a
-                    href={meta.ItemURL}
+                    href={href}
                     target="_blank"
                     rel="noreferrer"
                     className="bg-raised hover:text-accent-ink inline-flex h-10 shrink-0 items-center gap-2 self-start rounded-lg px-4 text-sm font-semibold sm:self-end"
@@ -205,7 +232,7 @@ function Tile({
 
 function Tiles({ f }: { f: FocusResponse }) {
     const { sortBy } = useScope();
-    const what = f.kind === "artist" ? "artists" : "tracks";
+    const what = PLURAL[f.kind];
 
     return (
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -233,14 +260,14 @@ function Tiles({ f }: { f: FocusResponse }) {
                 <Tile
                     label="First played"
                     value={fmtDay(parseDay(f.first.day))}
-                    note={f.kind === "artist" ? f.first.track : undefined}
+                    note={f.kind !== "track" ? f.first.track : undefined}
                 />
             )}
             {f.last && (
                 <Tile
                     label="Last played"
                     value={fmtDay(parseDay(f.last.day))}
-                    note={f.kind === "artist" ? f.last.track : undefined}
+                    note={f.kind !== "track" ? f.last.track : undefined}
                 />
             )}
             {f.biggestDay && (
@@ -253,7 +280,7 @@ function Tiles({ f }: { f: FocusResponse }) {
             <Tile
                 label="Longest streak"
                 value={plural(f.streaks.longestStreak, "day")}
-                note={`${plural(f.streaks.totalActiveDays, "day")} with ${f.kind === "artist" ? "them" : "it"}`}
+                note={`${plural(f.streaks.totalActiveDays, "day")} with ${pronoun(f)}`}
             />
         </div>
     );
@@ -261,7 +288,7 @@ function Tiles({ f }: { f: FocusResponse }) {
 
 function NotInRange({ f }: { f: FocusResponse }) {
     const { scope } = useScope();
-    const name = f.track ?? f.artist;
+    const name = f.track ?? f.album ?? f.artist;
     return (
         <Card className="p-6">
             <p className="text-ink-2">
@@ -362,7 +389,7 @@ function When({ f }: { f: FocusResponse }) {
     const peak = peakOf(grid);
     const lift = all.data ? hourLift(grid, localClockGrid(all.data)) : null;
     if (peak.cell.ms === 0) return null;
-    const name = f.kind === "artist" ? "them" : "it";
+    const name = pronoun(f);
 
     return (
         <ChartCard
@@ -413,7 +440,7 @@ function Days({ f }: { f: FocusResponse }) {
     return (
         <ChartCard
             title="Every day"
-            subtitle={`${plural(inYear, "day")} with ${f.kind === "artist" ? "them" : "it"} in ${year} · longest run ${plural(f.streaks.longestStreak, "day")}`}
+            subtitle={`${plural(inYear, "day")} with ${pronoun(f)} in ${year} · longest run ${plural(f.streaks.longestStreak, "day")}`}
             actions={
                 years.length > 1 && (
                     <div className="max-w-full overflow-x-auto">
@@ -477,6 +504,11 @@ function TopTracks({ f }: { f: FocusResponse }) {
                         rank={i + 1}
                         kind="track"
                         name={t.TrackName}
+                        sub={
+                            (f.albumArtists?.length ?? 0) > 1
+                                ? t.ArtistName
+                                : undefined
+                        }
                         count={t.Count}
                         totalMs={t.TotalMs}
                         sortBy={sortBy}
@@ -484,12 +516,12 @@ function TopTracks({ f }: { f: FocusResponse }) {
                         image={art.data?.[i]?.ImageURL}
                         details={{
                             title: t.TrackName,
-                            subtitle: f.artist,
+                            subtitle: t.ArtistName,
                             kind: "track",
                             image: art.data?.[i]?.ImageURL,
                             href: art.data?.[i]?.ItemURL,
                             insights: {
-                                artist: f.artist,
+                                artist: t.ArtistName,
                                 track: t.TrackName,
                             },
                             stats: [
@@ -499,7 +531,7 @@ function TopTracks({ f }: { f: FocusResponse }) {
                                     value: fmtDuration(t.TotalMs),
                                 },
                                 {
-                                    label: `Of your ${f.artist} plays`,
+                                    label: `Of your ${f.album ?? f.artist} plays`,
                                     value: pct(
                                         f.range.plays
                                             ? t.Count / f.range.plays
@@ -540,31 +572,57 @@ function Albums({ f }: { f: FocusResponse }) {
             </h2>
             <ul className="flex flex-col gap-1">
                 {albums.map((a, i) => (
-                    <li key={a.name}>
+                    <DetailRow
+                        key={a.name}
+                        className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-1.5"
+                        details={{
+                            title: a.name || "Unknown album",
+                            subtitle: f.artist,
+                            kind: "track",
+                            image: art.data?.[i]?.ImageURL,
+                            href: art.data?.[i]?.AlbumURL,
+                            stats: [
+                                { label: "Plays", value: fmtNumber(a.plays) },
+                                {
+                                    label: "Time",
+                                    value: fmtDuration(a.totalMs),
+                                },
+                                {
+                                    label: `Of your ${f.artist} plays`,
+                                    value: pct(
+                                        f.range.plays
+                                            ? a.plays / f.range.plays
+                                            : 0
+                                    ),
+                                },
+                            ],
+                            insights: a.name
+                                ? { artist: f.artist, album: a.name }
+                                : undefined,
+                        }}
+                    >
                         <AlbumRow
                             name={a.name}
                             plays={a.plays}
                             width={Math.max(2, (a.plays / max) * 100)}
                             top={i === 0}
                             image={art.data?.[i]?.ImageURL}
-                            href={art.data?.[i]?.AlbumURL}
                         />
-                    </li>
+                    </DetailRow>
                 ))}
             </ul>
         </Card>
     );
 }
 
-/** One album: cover, name, plays and a bar against the top album. With a
- *  Spotify link the whole row opens the album, like Discovery's track rows. */
+/** One album's row content: cover, name, plays and a bar against the top
+ *  album. It sits inside a DetailRow button, so it holds no links. */
 function AlbumRow({
     name,
     plays,
     width,
     top,
     image,
-    href,
 }: {
     name: string;
     plays: number;
@@ -572,22 +630,14 @@ function AlbumRow({
     width: number;
     top: boolean;
     image?: string;
-    href?: string;
 }) {
-    const label = name || "Unknown album";
-    const content = (
+    return (
         <>
             <Artwork src={image} kind="track" className="size-11 shrink-0" />
             <div className="min-w-0 flex-1">
                 <div className="flex items-baseline justify-between gap-3 text-sm">
-                    <span className="flex min-w-0 items-center gap-1.5">
-                        <span className="truncate font-medium">{label}</span>
-                        {href && (
-                            <ExternalLink
-                                className="text-ink-3 group-hover:text-accent-ink size-3.5 shrink-0 opacity-50 transition group-hover:opacity-100"
-                                aria-hidden
-                            />
-                        )}
+                    <span className="truncate font-medium">
+                        {name || "Unknown album"}
                     </span>
                     <span className="tnum text-ink-3 shrink-0 text-xs">
                         {plural(plays, "play")}
@@ -608,20 +658,6 @@ function AlbumRow({
             </div>
         </>
     );
-    const row = "-mx-2 flex items-center gap-3 rounded-lg px-2 py-1.5";
-
-    if (!href) return <div className={row}>{content}</div>;
-    return (
-        <a
-            href={href}
-            target="_blank"
-            rel="noreferrer"
-            aria-label={`Open ${label} in Spotify`}
-            className={cx("group", rowButtonClass, row)}
-        >
-            {content}
-        </a>
-    );
 }
 
 /* ---------------------------------------------------------- year ranks -- */
@@ -638,8 +674,8 @@ function YearRanks({ f }: { f: FocusResponse }) {
             subtitle={
                 <>
                     Where {f.kind === "artist" ? "they" : "it"} ranked among
-                    your {f.kind === "artist" ? "artists" : "tracks"} each year,
-                    by {sortBy === "time" ? "time" : "plays"}. Highest:{" "}
+                    your {PLURAL[f.kind]} each year, by{" "}
+                    {sortBy === "time" ? "time" : "plays"}. Highest:{" "}
                     <strong className="text-ink-2 font-semibold">
                         #{fmtNumber(best.rank)} in {best.year}
                     </strong>

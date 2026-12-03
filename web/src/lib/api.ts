@@ -6,6 +6,7 @@ import type {
     DiversityEntry,
     Entity,
     FocusResponse,
+    SearchEntity,
     Interval,
     ListeningTimeEntry,
     MetaInfo,
@@ -229,7 +230,7 @@ export function dataApi(caller: Caller) {
             range: Required<Range>,
             p: {
                 query: string;
-                entity: Entity;
+                entity: SearchEntity;
                 sortBy: SortBy;
                 limit?: number;
                 /** Tracks only: match the title (default) or the artist name. */
@@ -318,11 +319,17 @@ export function dataApi(caller: Caller) {
                 query: { ...range, tz },
             }),
 
-        /** Everything about one artist, or one track when `track` is set.
+        /** Everything about one artist, or one of their tracks or albums.
          *  Days are bucketed in `tz` like streaks. */
         focus: (
             range: Range,
-            p: { artist: string; track?: string; sortBy: SortBy; tz: string }
+            p: {
+                artist: string;
+                track?: string;
+                album?: string;
+                sortBy: SortBy;
+                tz: string;
+            }
         ) =>
             request<FocusResponse>("POST", "/api/focus", {
                 caller,
@@ -330,6 +337,7 @@ export function dataApi(caller: Caller) {
                     ...range,
                     artist: p.artist,
                     track: p.track,
+                    album: p.album,
                     sort_by: p.sortBy,
                     tz: p.tz,
                 },

@@ -6,17 +6,20 @@ import { cx } from "@/lib/cx";
 import type { ScopeSearch } from "@/lib/scope";
 
 /** From a popover or panel to the focus page for an artist, or one of
- *  their tracks. Keeps the scope (from/to/by) and drops the page's own
+ *  their tracks or albums. Keeps the scope (from/to/by) and drops the page's own
  *  params. Styled as a sheet action unless `className` says otherwise. */
 export function FocusLink({
     artist,
     track,
+    album,
     className,
     onClick,
     children,
 }: {
     artist?: string;
     track?: string;
+    /** For albums, `artist` is the one it's opened from. */
+    album?: string;
     className?: string;
     onClick?: () => void;
     children?: React.ReactNode;
@@ -31,6 +34,7 @@ export function FocusLink({
                 by: prev.by,
                 artist,
                 track,
+                album,
             })}
             className={className ?? cx(sheetActionClass)}
             onClick={onClick}

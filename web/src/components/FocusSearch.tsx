@@ -11,8 +11,8 @@ import { useDebounced } from "@/lib/useDebounced";
 
 const PER_GROUP = 5;
 
-/** Jump to another artist or track without leaving the focus page. Searches
- *  both at once; ranks shown are for the current range. The results float
+/** Jump to another artist, track or album without leaving the focus page.
+ *  Searches all three at once; ranks shown are for the current range. The results float
  *  under the input and close on Esc, on picking one, or when focus leaves. */
 export function FocusSearch() {
     const [query, setQuery] = useState("");
@@ -22,9 +22,13 @@ export function FocusSearch() {
 
     const artists = useRankedSearch(q, "artists");
     const tracks = useRankedSearch(q, "tracks");
+    const albums = useRankedSearch(q, "albums");
     const a = (artists.data ?? []).slice(0, PER_GROUP);
     const t = (tracks.data ?? []).slice(0, PER_GROUP);
-    const pending = artists.isFetching || tracks.isFetching;
+    const al = foldAlbums(albums.data ?? []).slice(0, PER_GROUP);
+    const pending =
+        artists.isFetching || tracks.isFetching || albums.isFetching;
+    const none = !a.length && !t.length && !al.length;
     const show = open && q.length >= 2;
 
     const done = () => {
@@ -58,8 +62,8 @@ export function FocusSearch() {
                     setOpen(true);
                 }}
                 onFocus={() => setOpen(true)}
-                placeholder="Jump to another artist or track"
-                aria-label="Search artists and tracks"
+                placeholder="Jump to another artist, track or album"
+                aria-label="Search artists, tracks and albums"
                 aria-expanded={show}
                 aria-controls="focus-search-results"
                 className="bg-surface text-ink ring-line placeholder:text-ink-3 focus:ring-accent h-12 w-full rounded-lg pr-12 pl-11 ring-1 outline-none focus:ring-2 [&::-webkit-search-cancel-button]:hidden"
@@ -80,11 +84,11 @@ export function FocusSearch() {
                     id="focus-search-results"
                     className="bg-surface ring-line absolute inset-x-0 top-full z-30 mt-2 max-h-[70dvh] overflow-y-auto rounded-xl p-2 shadow-2xl ring-1"
                 >
-                    {pending && !a.length && !t.length ? (
+                    {pending && none ? (
                         <div className="grid place-items-center py-6">
                             <Spinner label="Searching" />
                         </div>
-                    ) : !a.length && !t.length ? (
+                    ) : none ? (
                         <p className="text-ink-3 px-3 py-4 text-sm">
                             Nothing matching “{q}”.
                         </p>
@@ -102,12 +106,31 @@ export function FocusSearch() {
                                 items={t}
                                 onPick={done}
                             />
+                            <Group
+                                title="Albums"
+                                kind="album"
+                                items={al}
+                                onPick={done}
+                            />
                         </>
                     )}
                 </div>
             )}
         </div>
     );
+}
+
+/** Album results come one per album and artist, so a compilation would
+ *  fill the list. Fold rows sharing a name into the first (best ranked),
+ *  counting the rest; the focus page works out who is really on it. */
+function foldAlbums(rows: RankedSearchEntry[]) {
+    const byName = new Map<string, RankedSearchEntry & { others: number }>();
+    for (const r of rows) {
+        const seen = byName.get(r.name);
+        if (seen) seen.others++;
+        else byName.set(r.name, { ...r, others: 0 });
+    }
+    return [...byName.values()];
 }
 
 function Group({
@@ -117,8 +140,8 @@ function Group({
     onPick,
 }: {
     title: string;
-    kind: "artist" | "track";
-    items: RankedSearchEntry[];
+    kind: "artist" | "track" | "album";
+    items: (RankedSearchEntry & { others?: number })[];
     onPick: () => void;
 }) {
     // The image endpoint takes summary-shaped entries keyed by URI.
@@ -146,26 +169,37 @@ function Group({
                         kind === "artist" ? r.name : (r.artistName ?? "");
                     const track =
                         kind === "track" ? r.trackName || r.name : undefined;
+                    const album = kind === "album" ? r.name : undefined;
+                    const title = track ?? album ?? artist;
+                    const byline =
+                        kind === "artist"
+                            ? undefined
+                            : r.others
+                              ? `${artist} and ${plural(r.others, "other")}`
+                              : artist;
                     return (
                         <li key={r.uri + r.name}>
                             <FocusLink
                                 artist={artist}
                                 track={track}
+                                album={album}
                                 onClick={onPick}
                                 className="hover:bg-raised focus-visible:bg-raised flex items-center gap-3 rounded-lg px-3 py-2"
                             >
                                 <Artwork
                                     src={art.data?.[i]?.ImageURL}
-                                    kind={kind}
+                                    kind={
+                                        kind === "artist" ? "artist" : "track"
+                                    }
                                     className="size-10 shrink-0"
                                 />
                                 <span className="min-w-0 flex-1">
                                     <span className="block truncate font-medium">
-                                        {track ?? artist}
+                                        {title}
                                     </span>
-                                    {track && (
+                                    {byline && (
                                         <span className="text-ink-2 block truncate text-sm">
-                                            {artist}
+                                            {byline}
                                         </span>
                                     )}
                                 </span>

@@ -5,6 +5,8 @@
 export type SortBy = "count" | "time";
 export type Interval = "daily" | "monthly" | "yearly";
 export type Entity = "artists" | "tracks";
+/** Search also covers albums (grouped by album and artist). */
+export type SearchEntity = Entity | "albums";
 
 /** summary.ScoredEntry (untagged) */
 export interface ScoredEntry {
@@ -45,6 +47,8 @@ export interface RankedSearchEntry {
     name: string;
     trackName?: string;
     artistName?: string;
+    /** Album searches only. */
+    albumName?: string;
     firstListen: string;
     /** Artist searches only: the track playing at firstListen. */
     firstTrack?: string;
@@ -54,7 +58,7 @@ export interface RankedSearchEntry {
     rangeCount: number;
     rangeTotalMs: number;
     rangeRank: number;
-    entity: "artist" | "track";
+    entity: "artist" | "track" | "album";
 }
 
 /** bump.ScoredEntry: only periods where the item was in the top 10 appear. */
@@ -160,11 +164,16 @@ export interface FocusTotals {
     totalMs: number;
 }
 
-/** focus.Response: one artist or track, inside the range unless noted. */
+/** focus.Response: one artist, track or album, inside the range unless
+ *  noted. */
 export interface FocusResponse {
-    kind: "artist" | "track";
+    kind: "artist" | "track" | "album";
+    /** On album pages, the artist it was opened from. */
     artist: string;
     track?: string;
+    album?: string;
+    /** Album pages: everyone credited on it, the anchor first. */
+    albumArtists?: string[];
     /** One of its track URIs, for artwork and the Spotify link. */
     uri: string;
     range: FocusTotals & {
@@ -183,7 +192,7 @@ export interface FocusResponse {
     months: { period: string; totalMs: number; share: number }[];
     clock: ClockEntry[] | null;
     streaks: StreaksResponse;
-    /** Artists only. */
+    /** Artist pages only. */
     albums:
         { name: string; plays: number; totalMs: number; uri: string }[] | null;
     topTracks: ScoredEntry[] | null;
