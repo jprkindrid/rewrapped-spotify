@@ -16,7 +16,7 @@ import {
     msToHours,
     plural,
 } from "@/lib/format";
-import { useClock, useStreaks } from "@/lib/queries";
+import { useClock, useStreaks } from "@/api/queries";
 
 const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
 

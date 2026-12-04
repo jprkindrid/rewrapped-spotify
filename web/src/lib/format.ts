@@ -1,4 +1,4 @@
-import type { Interval } from "./types";
+import type { Interval } from "@/api/types";
 
 const nf = new Intl.NumberFormat();
 const compact = new Intl.NumberFormat(undefined, {

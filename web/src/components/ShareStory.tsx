@@ -6,8 +6,8 @@ import { Button } from "@/components/ui";
 import { sheetClass } from "@/components/sheetStyles";
 import { cx } from "@/lib/cx";
 import { fmtNumber, plural } from "@/lib/format";
-import { useArtwork, useStreaks, useSummary } from "@/lib/queries";
-import { scopeLabel, useScope } from "@/lib/scope";
+import { useArtwork, useStreaks, useSummary } from "@/api/queries";
+import { scopeLabel, useScope } from "@/state/scope";
 import {
     STORY_H,
     STORY_W,

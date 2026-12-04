@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { Upload } from "lucide-react";
 
 import { buttonClass } from "@/components/buttonClass";
-import { ApiError } from "@/lib/api";
+import { ApiError } from "@/api/request";
 
 /** One consistent treatment for loading, failure and "nothing here", so
  *  every chart and list behaves the same way. */

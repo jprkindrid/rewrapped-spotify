@@ -110,11 +110,18 @@ single test or select the correct lint command.
    - For animations, use purposeful transitions (e.g., staggered `fadeUp`, `expand`). Avoid excessive
      motion but do use micro-animations when the UX benefits (e.g., chart reveals or filter toggles).
 5. **State & Data Fetching:**
-   - Data loading lives in hooks under `src/hooks/` using TanStack Query. Keep `useQuery` keys stable and
+   - Data loading lives in TanStack Query hooks in `web/src/api/queries.ts`. Keep `useQuery` keys stable and
      memoize derived data when necessary (use `useMemo`/`useCallback`).
    - Prefer derived state over duplicating the same values across components.
    - Handle loading/error states explicitly; show skeletons/spinners rather than leaving blank areas.
-6. **Accessibility:** Use `aria` labels on interactive elements, pair icons with text when they have actions,
+6. **Grouping functions (API calls, helpers):** Use a module of plain exported functions and import it
+   as a namespace (`import * as authApi from "@/api/auth"`, then `authApi.login(...)`). Don't build
+   object literals of functions (`export const authApi = { login: ... }`) or factories that capture
+   state (`accountApi(token).update(...)`); pass state such as the token or caller as the first argument
+   instead (`accountApi.updateEmail(token, ...)`). Classes are for things that need `instanceof`
+   (e.g. `ApiError`), not for grouping. The endpoint modules live in `web/src/api/` and all call
+   `request()` from `api/request.ts`.
+7. **Accessibility:** Use `aria` labels on interactive elements, pair icons with text when they have actions,
    and ensure focus outlines are visible.
 
 ## Import/Formatting Rules Summary
@@ -128,7 +135,7 @@ single test or select the correct lint command.
 
 ## Useful References
 - Backend: `server/Makefile`, `server/cmd/main.go`, `server/internal/...` (handlers, auth, parser).
-- Frontend: `web/package.json`, `web/vite.config.ts`, `web/src/*` (components, hooks, charts, pages). Old UI: `web-legacy/`.
+- Frontend: `web/package.json`, `web/vite.config.ts`, `web/src/*` (layout described in `web/README.md` under "Where things live"). Old UI: `web-legacy/`.
 - CI/workflows: `.github/workflows/deploy.yml` to see how Docker and Fly deploys work.
 
 ## Next Steps for Agents

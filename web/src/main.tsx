@@ -4,8 +4,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider } from "@tanstack/react-router";
 
 import "./index.css";
-import { SessionProvider } from "@/components/SessionProvider";
-import { ApiError } from "@/lib/api";
+import { SessionProvider } from "@/app/SessionProvider";
+import { ApiError } from "@/api/request";
 import { router } from "@/router";
 
 const queryClient = new QueryClient({

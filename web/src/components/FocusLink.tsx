@@ -3,7 +3,7 @@ import { ArrowRight } from "lucide-react";
 
 import { sheetActionClass } from "@/components/sheetStyles";
 import { cx } from "@/lib/cx";
-import type { ScopeSearch } from "@/lib/scope";
+import type { ScopeSearch } from "@/state/scope";
 
 /** From a popover or panel to the focus page for an artist, or one of
  *  their tracks or albums. Keeps the scope (from/to/by) and drops the page's own

@@ -4,7 +4,7 @@ import { Artwork } from "@/components/Artwork";
 import { DetailRow, type Details } from "@/components/DetailRow";
 import { cx } from "@/lib/cx";
 import { fmtDuration, plural } from "@/lib/format";
-import type { SortBy } from "@/lib/types";
+import type { SortBy } from "@/api/types";
 
 /** One ranked artist or track: rank, art, name, and the metric being ranked
  *  by, with a thin bar relative to #1 so gaps between ranks are visible.

@@ -1,4 +1,4 @@
-import type { ClockEntry } from "./types";
+import type { ClockEntry } from "@/api/types";
 
 /** The server buckets by UTC weekday × hour, but each bucket carries a real
  *  timestamp from inside it. Re-bucket by that timestamp in the browser's

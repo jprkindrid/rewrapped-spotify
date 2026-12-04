@@ -2,11 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { CircleCheck, CircleX } from "lucide-react";
 
-import { SiteHeader } from "@/components/SiteHeader";
+import { SiteHeader } from "@/app/SiteHeader";
 import { buttonClass } from "@/components/buttonClass";
 import { Card, Spinner } from "@/components/ui";
-import { authApi } from "@/lib/api";
-import { useSession } from "@/lib/session";
+import * as authApi from "@/api/auth";
+import { useSession } from "@/state/session";
 
 /** Emailed links open /auth/verify?token=…; this page redeems the token with
  *  a POST. (A plain GET link would be "used up" by email scanners that

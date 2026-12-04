@@ -5,8 +5,8 @@ import { Artwork } from "@/components/Artwork";
 import { FocusLink } from "@/components/FocusLink";
 import { Spinner } from "@/components/ui";
 import { fmtNumber, plural } from "@/lib/format";
-import { useArtwork, useRankedSearch } from "@/lib/queries";
-import type { RankedSearchEntry } from "@/lib/types";
+import { useArtwork, useRankedSearch } from "@/api/queries";
+import type { RankedSearchEntry } from "@/api/types";
 import { useDebounced } from "@/lib/useDebounced";
 
 const PER_GROUP = 5;

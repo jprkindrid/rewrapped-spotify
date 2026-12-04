@@ -32,7 +32,35 @@ sliced however you like. That drives the structure:
 **One scope for everything.** The time range and "rank by plays/time" live in
 the URL (`/you/trends?from=2024-01-01&to=2024-12-31&by=time`) and apply to every
 page. Back/forward, refresh and shared links all keep your view. See
-`src/lib/scope.ts`.
+`src/state/scope.ts`.
+
+## Where things live
+
+A file's folder says what it is:
+
+```
+src/
+  main.tsx, router.tsx   entry point and route table
+  api/                   talking to the server
+    request.ts             request(), ApiError, Caller: the only code that calls fetch
+    auth.ts                sign in/up, guest, email links   (import * as authApi)
+    account.ts             account changes, token first     (import * as accountApi)
+    data.ts                analytics endpoints, caller first (import * as dataApi)
+    upload.ts              file upload with progress (XHR)
+    queries.ts             TanStack Query hooks, one per endpoint
+    types.ts               response shapes, mirroring the Go structs
+  state/                 app-wide state: scope (URL filters), session, theme
+  app/                   the shell around pages: providers, header, /you layout, ScopeBar
+  pages/                 one per route; a big page is a folder:
+    Focus/                 index.tsx is the page, one file per section,
+                           shared.ts for helpers used by several sections
+  components/            reusable widgets used by more than one page
+  charts/                plain-SVG charts
+  lib/                   pure helpers with no app state (formatting, dates, hooks like useDebounced)
+```
+
+To follow a feature: page (`pages/Trends/`) → hook (`api/queries.ts`) →
+endpoint (`api/data.ts`) → shape (`api/types.ts`). Filters come from `state/scope.ts`.
 
 ## How it's built
 
@@ -48,11 +76,15 @@ page. Back/forward, refresh and shared links all keep your view. See
 - **Tokens, not colors.** Every color is a CSS variable in `src/index.css`
   that flips with `<html data-theme>`. Components use roles (`bg-surface`,
   `text-ink-2`), never hex values.
-- **Data layer.** `src/lib/api.ts` is the only file that knows URLs; it
-  mirrors the Go structs in `src/lib/types.ts` (some fields are PascalCase
-  because those Go structs have no JSON tags). `src/lib/queries.ts` wraps each
+- **Data layer.** The endpoint modules in `src/api/` (`auth`, `account`,
+  `data`, `upload`) are the only files that know URLs, and all but upload go
+  through `request()` in `src/api/request.ts`. They are plain exported
+  functions, imported as a namespace (`import * as dataApi from "@/api/data"`),
+  with the token or caller passed first. Their types mirror the Go structs in
+  `src/api/types.ts` (some fields are PascalCase
+  because those Go structs have no JSON tags). `src/api/queries.ts` wraps each
   endpoint in a TanStack Query hook keyed by everything that changes the answer.
-- **Session.** `src/lib/session.ts`: signed out, a user (JWT + decoded
+- **Session.** `src/state/session.ts`: signed out, a user (JWT + decoded
   claims), or demo (`/api/demo/*` + `X-Demo-Key`). Any 401 signs you out; day-old
   account tokens are refreshed automatically.
 - **Local time.** The server buckets the listening clock by UTC; `src/lib/clock.ts`

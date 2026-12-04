@@ -11,7 +11,7 @@ import { TipRow, Tooltip } from "./Tooltip";
 import { useWidth } from "./useSize";
 import { cx } from "@/lib/cx";
 import { fmtPeriod, parsePeriod, plural } from "@/lib/format";
-import type { BumpEntry } from "@/lib/types";
+import type { BumpEntry } from "@/api/types";
 import { useIsTouch } from "@/lib/useMediaQuery";
 
 const COLORS = Array.from({ length: 10 }, (_, i) => `var(--c${i + 1})`);

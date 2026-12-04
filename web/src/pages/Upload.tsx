@@ -10,12 +10,13 @@ import {
     UploadCloud,
 } from "lucide-react";
 
-import { SiteHeader } from "@/components/SiteHeader";
+import { SiteHeader } from "@/app/SiteHeader";
 import { buttonClass } from "@/components/buttonClass";
 import { Button, Card, Notice } from "@/components/ui";
-import { authApi, uploadFiles } from "@/lib/api";
+import * as authApi from "@/api/auth";
+import { uploadFiles } from "@/api/upload";
 import { cx } from "@/lib/cx";
-import { useSession } from "@/lib/session";
+import { useSession } from "@/state/session";
 import { useIsTouch } from "@/lib/useMediaQuery";
 
 type Phase =

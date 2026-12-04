@@ -9,8 +9,8 @@ import {
 
 import { NotFound } from "@/pages/NotFound";
 import { Landing } from "@/pages/Landing";
-import { validateScope } from "@/lib/scope";
-import { isSignedIn, readStoredSession } from "@/lib/session";
+import { validateScope } from "@/state/scope";
+import { isSignedIn, readStoredSession } from "@/state/session";
 
 /* Route tree (code-based, no generator):
      /               landing + sign in
@@ -73,7 +73,7 @@ const youRoute = createRoute({
         if (!isSignedIn()) throw redirect({ to: "/" });
     },
     component: lazyRouteComponent(
-        () => import("@/components/YouLayout"),
+        () => import("@/app/YouLayout"),
         "YouLayout"
     ),
 });
